@@ -3,6 +3,8 @@ import { sql } from "drizzle-orm";
 import db from "@/db/drizzle";
 
 type Row = { path: string; meta: string; d7: number; d30: number };
+/** Unique visitors at the four moments of the onboarding. */
+type Stage = { started: number; paywall: number; checkout: number; buy: number };
 
 const LABELS: Record<string, string> = {
   splash: "Écran d'ouverture",
@@ -33,6 +35,8 @@ export async function CommencerFunnelPanel() {
   let rows: Row[] = [];
   let extra: Record<string, { checkout7: number; checkout30: number; buy7: number; buy30: number }> = {};
   let error: string | null = null;
+  let summary: { d7: Stage; d30: Stage } | null = null;
+  let days: (Stage & { day: string })[] = [];
 
   try {
     const res: any = await db.execute(sql`
@@ -59,6 +63,40 @@ export async function CommencerFunnelPanel() {
     for (const r of (ex?.rows ?? ex ?? []) as any[]) {
       extra[r.path] = { checkout7: Number(r.checkout7) || 0, checkout30: Number(r.checkout30) || 0, buy7: Number(r.buy7) || 0, buy30: Number(r.buy30) || 0 };
     }
+    // The four moments that answer "do visitors go through, and do they buy": all onboarding
+    // pages together (French and English), as unique visitors, over 7 and 30 days and per day.
+    const sum: any = await db.execute(sql`
+      SELECT
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND created_at > now() - interval '7 days')::int AS started7,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step')::int AS started30,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND meta LIKE '%|paywall' AND created_at > now() - interval '7 days')::int AS paywall7,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND meta LIKE '%|paywall')::int AS paywall30,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start' AND created_at > now() - interval '7 days')::int AS checkout7,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start')::int AS checkout30,
+        COUNT(*) FILTER (WHERE event = 'purchase' AND created_at > now() - interval '7 days')::int AS buy7,
+        COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy30
+      FROM analytics_event
+      WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path = '/start')
+        AND created_at > now() - interval '30 days';
+    `);
+    const s0 = ((sum?.rows ?? sum ?? []) as any[])[0] ?? {};
+    const num = (v: unknown) => Number(v) || 0;
+    summary = {
+      d7: { started: num(s0.started7), paywall: num(s0.paywall7), checkout: num(s0.checkout7), buy: num(s0.buy7) },
+      d30: { started: num(s0.started30), paywall: num(s0.paywall30), checkout: num(s0.checkout30), buy: num(s0.buy30) },
+    };
+    const perDay: any = await db.execute(sql`
+      SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD') AS day,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step')::int AS started,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND meta LIKE '%|paywall')::int AS paywall,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start')::int AS checkout,
+        COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy
+      FROM analytics_event
+      WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path = '/start')
+        AND created_at > now() - interval '14 days'
+      GROUP BY 1 ORDER BY 1 DESC;
+    `);
+    days = ((perDay?.rows ?? perDay ?? []) as any[]).map((r) => ({ day: String(r.day), started: num(r.started), paywall: num(r.paywall), checkout: num(r.checkout), buy: num(r.buy) }));
   } catch (e: any) {
     error = e?.message || String(e);
   }
@@ -76,7 +114,9 @@ export async function CommencerFunnelPanel() {
 
   return (
     <div className="space-y-8">
-      <p className="text-sm text-neutral-600">
+      {summary && <Summary summary={summary} days={days} />}
+      <h3 className="text-sm font-bold text-neutral-900">Étape par étape</h3>
+      <p className="!mt-2 text-sm text-neutral-600">
         Visiteurs uniques ayant atteint chaque étape. « Perte » = part de ceux de l&apos;étape précédente qui ne sont pas allés plus loin. Les plus grosses pertes sont les étapes à retravailler en priorité.
       </p>
       {paths.map((path) => (
@@ -141,6 +181,76 @@ function FunnelTable({ path, rows, extra }: { path: string; rows: Row[]; extra?:
           </tbody>
         </table>
       </div>
+    </div>
+  );
+}
+
+const share = (n: number, base: number) => (base > 0 ? `${((n / base) * 100).toLocaleString("fr-FR", { maximumFractionDigits: n / base < 0.1 ? 1 : 0 })} %` : "–");
+const dayLabel = (iso: string) => new Date(iso + "T00:00:00Z").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+/**
+ * The answer at a glance: how many start the onboarding, how many reach its end (the
+ * paywall), how many tap the button, how many pay. Each figure with its share of the one
+ * before, so the weak link shows.
+ */
+function Summary({ summary, days }: { summary: { d7: Stage; d30: Stage }; days: (Stage & { day: string })[] }) {
+  const rows: { label: string; hint: string; key: keyof Stage; from?: keyof Stage; fromLabel?: string }[] = [
+    { label: "Commencent", hint: "ont ouvert l'onboarding", key: "started" },
+    { label: "Arrivent au bout", hint: "ont vu le paywall", key: "paywall", from: "started", fromLabel: "de ceux qui commencent" },
+    { label: "Cliquent sur « Débloquer »", hint: "ont ouvert le paiement", key: "checkout", from: "paywall", fromLabel: "de ceux qui voient le paywall" },
+    { label: "Paient", hint: "achats confirmés par Stripe", key: "buy", from: "checkout", fromLabel: "de ceux qui ouvrent le paiement" },
+  ];
+  const d = summary.d30;
+  // Where the most people are lost, among the three passages.
+  const passages = [
+    { name: "pendant l'onboarding, avant le paywall", kept: d.started > 0 ? d.paywall / d.started : 1, base: d.started },
+    { name: "devant le paywall, sans cliquer", kept: d.paywall > 0 ? d.checkout / d.paywall : 1, base: d.paywall },
+    { name: "dans le paiement, sans aller au bout", kept: d.checkout > 0 ? d.buy / d.checkout : 1, base: d.checkout },
+  ].filter((p) => p.base >= 20);
+  const worst = passages.sort((a, b) => a.kept - b.kept)[0];
+
+  return (
+    <div>
+      <h3 className="text-sm font-bold text-neutral-900">En un coup d&apos;œil (30 derniers jours, français et anglais réunis)</h3>
+      <div className="mt-2 grid gap-3 sm:grid-cols-4">
+        {rows.map((r) => (
+          <div key={r.key} className="rounded-xl border border-neutral-200 bg-white p-4">
+            <p className="text-sm font-semibold text-neutral-900">{r.label}</p>
+            <p className="mt-1 text-3xl font-extrabold tabular-nums text-neutral-900">{d[r.key].toLocaleString("fr-FR")}</p>
+            <p className="mt-1 text-xs text-neutral-500">{r.hint}</p>
+            {r.from && <p className="mt-2 text-xs tabular-nums text-neutral-700"><strong>{share(d[r.key], d[r.from])}</strong> {r.fromLabel}</p>}
+            <p className="mt-2 text-xs tabular-nums text-neutral-500">7 jours : {summary.d7[r.key].toLocaleString("fr-FR")}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-sm text-neutral-700">
+        Du début à l&apos;achat : <strong className="tabular-nums">{share(d.buy, d.started)}</strong> des visiteurs paient ({d.buy} sur {d.started.toLocaleString("fr-FR")}).
+        {worst && worst.kept < 1 && <> La plus grosse perte se fait <strong>{worst.name}</strong> : {share(1 - worst.kept, 1)} s&apos;arrêtent là.</>}
+      </p>
+
+      {days.length > 0 && (
+        <div className="mt-4 overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+          <table className="w-full min-w-[460px] text-left text-sm tabular-nums">
+            <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+              <tr><th className="px-3 py-2">Jour</th><th className="px-3 py-2 text-right">Commencent</th><th className="px-3 py-2 text-right">Paywall</th><th className="px-3 py-2 text-right">Clic</th><th className="px-3 py-2 text-right">Achats</th></tr>
+            </thead>
+            <tbody>
+              {days.map((x) => (
+                <tr key={x.day} className="border-t border-neutral-100">
+                  <td className="px-3 py-2 text-neutral-900">{dayLabel(x.day)}</td>
+                  <td className="px-3 py-2 text-right">{x.started}</td>
+                  <td className="px-3 py-2 text-right text-neutral-600">{x.paywall} <span className="text-neutral-400">({share(x.paywall, x.started)})</span></td>
+                  <td className="px-3 py-2 text-right text-neutral-600">{x.checkout}</td>
+                  <td className={`px-3 py-2 text-right font-semibold ${x.buy > 0 ? "text-emerald-700" : "text-neutral-400"}`}>{x.buy}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="mt-2 text-xs leading-relaxed text-neutral-500">
+        Un visiteur est compté une fois par navigateur. Un achat peut tomber un autre jour que la visite, et quelques navigateurs bloquent le suivi : les chiffres du haut de l&apos;entonnoir sont donc un peu en dessous de la réalité, les achats sont exacts.
+      </p>
     </div>
   );
 }
