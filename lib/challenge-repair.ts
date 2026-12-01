@@ -16,30 +16,12 @@
  */
 import { vocabularyData } from "@/scripts/vocabulary-data";
 import { OPPOSITES, isOpposite } from "@/lib/opposites";
+import { sameMeaning } from "@/lib/same-meaning";
 
 /* ───────────── meaning comparison ───────────── */
 
-const SYNONYM_GROUPS: string[][] = [
-  ["oui", "bien sûr / si"],
-  ["comme", "pareil à / comme"],
-];
-
+export { sameMeaning };
 const norm = (s: string) => s.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim().toLowerCase();
-const segments = (s: string) =>
-  norm(s)
-    .split("/")
-    .map((x) => x.trim())
-    .filter(Boolean);
-
-/** True when two French labels denote the same meaning (or overlap). */
-export function sameMeaning(a: string | null | undefined, b: string | null | undefined): boolean {
-  if (!a || !b) return false;
-  const na = norm(a), nb = norm(b);
-  if (na === nb) return true;
-  const sa = segments(a), sb = segments(b);
-  if (sa.some((x) => sb.includes(x))) return true;
-  return SYNONYM_GROUPS.some((g) => g.includes(na) && g.includes(nb));
-}
 
 /* ───────────── vocabulary index (arabic → meanings) ───────────── */
 
@@ -86,13 +68,15 @@ function dropAmbiguousDistractors<O extends Opt>(options: O[], correctLabel: str
   });
 }
 
-export function repairChallenge<T extends Ch, O extends Opt>(challenge: T, options: O[]): { challenge: T; options: O[] } {
+export function repairChallenge<T extends Ch, O extends Opt>(challenge: T, options: O[], settings: { /** The reader accepts either of two pairs with the same meaning, so no discovery card needs to be dropped (the website does). */ tolerantPairs?: boolean } = {}): { challenge: T; options: O[] } {
   let ch: T = challenge;
   let opts: O[] = options;
 
-  /* ANAGRAM of a single letter (an attached pronoun, a prefix): nothing to rebuild, and the
-     learner faces one tile. Asked as a true/false on its meaning instead. */
-  if (ch.type === "ANAGRAM" && opts.length < 2 && opts.length > 0 && ch.arabicWord && ch.frenchTranslation) {
+  /* ANAGRAM that makes no sense as one: a single letter (an attached pronoun, a prefix), where
+     there is nothing to rebuild, or an expression written with dots ("مَا ... إِلَّا"), whose
+     dots would be handed out as letters. Asked as a true/false on its meaning instead. */
+  const notALetter = (o: O) => !/[\u0621-\u064A\u0671-\u06D3]/.test(o.arabicText ?? o.text);
+  if (ch.type === "ANAGRAM" && opts.length > 0 && (opts.length < 2 || opts.some(notALetter)) && ch.arabicWord && ch.frenchTranslation) {
     const base = opts[0] as O & { id?: number };
     const side = (text: string, correct: boolean, id: number | undefined) => ({ ...base, id, text, correct, frenchText: text, arabicText: null, pairIndex: null }) as O;
     ch = { ...ch, type: "VRAI_FAUX", question: "Cette traduction est-elle correcte ?" };
@@ -157,7 +141,9 @@ export function repairChallenge<T extends Ch, O extends Opt>(challenge: T, optio
     return { challenge: ch, options: opts };
   }
 
-  /* MATCHING / FLASHCARD: no two pairs may share a French label. */
+  /* MATCHING / FLASHCARD: no two pairs may share a French label. Where the reader pairs by
+     meaning, the discovery cards are all kept: dropping one would hide a word from the learner. */
+  if (ch.type === "FLASHCARD" && settings.tolerantPairs) return { challenge: ch, options: opts };
   if (ch.type === "MATCHING" || ch.type === "FLASHCARD") {
     const kept: O[] = [];
     for (const o of opts) {

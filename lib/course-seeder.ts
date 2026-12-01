@@ -432,8 +432,9 @@ export function createCourseSeeder(db: Db) {
     allWords: VocabWord[]
   ) {
     const letters = splitArabicLetters(word.arabic);
-    // Nothing to rebuild in a word of one letter (an attached pronoun, a prefix): ask its meaning instead.
-    if (letters.length < 2) return seedOneQCM(lessonId, order, word, allWords);
+    // Nothing to rebuild in a word of one letter (an attached pronoun, a prefix), and an expression
+    // written with dots would hand its dots out as letters: ask the meaning instead.
+    if (letters.length < 2 || letters.some((l) => !/[\u0621-\u064A\u0671-\u06D3]/.test(l))) return seedOneQCM(lessonId, order, word, allWords);
     totalChallengesCount++;
 
     const [challenge] = await db

@@ -50,6 +50,7 @@ import { VideosForm } from "./videos-form";
 import { VipForm } from "./vip-form";
 import { AnalyticsPanel } from "./analytics-panel";
 import { RetentionPanel } from "./retention-panel";
+import { ExerciseAuditPanel } from "./exercise-audit-panel";
 import { CommencerFunnelPanel } from "./commencer-funnel-panel";
 import { AdminTabs } from "./admin-tabs";
 import { CourseAdditionsPanel } from "./course-additions-panel";
@@ -313,7 +314,7 @@ const AdminPremiumPage = async () => {
             {
               key: "course",
               label: "Contenu du cours",
-              node: <CourseAdditionsPanel />,
+              node: <><CourseAdditionsPanel /><ExerciseAuditPanel /></>,
             },
             {
               key: "retention",

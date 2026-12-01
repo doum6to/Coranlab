@@ -7,6 +7,7 @@ import { SpeakButton, playWord } from "@/components/word-audio";
 import { Translit } from "@/components/translit";
 import { transliterate } from "@/lib/translit";
 import { cn } from "@/lib/utils";
+import { sameMeaning } from "@/lib/same-meaning";
 
 /** Colours of a judged answer, shared with the feedback sheet at the bottom of the lesson. */
 const RIGHT = "#1F9D4D";
@@ -174,6 +175,7 @@ function PairTile({ state, disabled, onClick, children }: { state: "idle" | "pic
  */
 export function MatchBoard({ pairs, onDone, disabled, label }: { pairs: Pair[]; onDone: () => void; disabled?: boolean; label?: string }) {
   const keyOf = (p: Pair) => p.pairIndex ?? p.id;
+  const byKey = (key: number) => pairs.find((p) => keyOf(p) === key);
   // Shuffled after mount: a random order drawn during server rendering would not match the browser's.
   const [meanings, setMeanings] = useState<Pair[] | null>(null);
   useEffect(() => {
@@ -181,31 +183,35 @@ export function MatchBoard({ pairs, onDone, disabled, label }: { pairs: Pair[]; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const [picked, setPicked] = useState<{ side: Side; key: number } | null>(null);
-  const [matched, setMatched] = useState<Set<number>>(new Set());
+  // Each side keeps its own found tiles: when two words share a meaning, either meaning tile
+  // is a right answer for either word, and the other tile stays for the other word.
+  const [found, setFound] = useState<{ ar: Set<number>; tr: Set<number> }>({ ar: new Set(), tr: new Set() });
   const [miss, setMiss] = useState<{ ar: number; tr: number } | null>(null);
 
   const tap = (side: Side, key: number) => {
-    if (disabled || matched.has(key)) return;
+    if (disabled || found[side].has(key)) return;
     if (!picked || picked.side === side) {
       setPicked(picked?.side === side && picked.key === key ? null : { side, key });
       setMiss(null);
       return;
     }
-    if (picked.key === key) {
-      void playWord(pairs.find((p) => keyOf(p) === key)?.arabicText);
-      const next = new Set(matched).add(key);
-      setMatched(next);
+    const ar = side === "ar" ? key : picked.key;
+    const tr = side === "tr" ? key : picked.key;
+    if (ar === tr || sameMeaning(byKey(ar)?.frenchText, byKey(tr)?.frenchText)) {
+      void playWord(byKey(ar)?.arabicText);
+      const next = { ar: new Set(found.ar).add(ar), tr: new Set(found.tr).add(tr) };
+      setFound(next);
       setPicked(null);
-      if (next.size === pairs.length) setTimeout(onDone, 450);
+      if (next.ar.size === pairs.length) setTimeout(onDone, 450);
       return;
     }
-    setMiss(side === "ar" ? { ar: key, tr: picked.key } : { ar: picked.key, tr: key });
+    setMiss({ ar, tr });
     setPicked(null);
     setTimeout(() => setMiss(null), 550);
   };
 
   const stateOf = (side: Side, key: number) =>
-    matched.has(key) ? "matched" : miss && miss[side] === key ? "miss" : picked?.side === side && picked.key === key ? "picked" : "idle";
+    found[side].has(key) ? "matched" : miss && miss[side] === key ? "miss" : picked?.side === side && picked.key === key ? "picked" : "idle";
 
   // One grid row per pair of tiles, so both columns keep the same line whatever the label length.
   const right = meanings ?? pairs;

@@ -15,7 +15,7 @@ type RawChallenge = typeof challenges.$inferSelect & {
  */
 export function normalizeChallenge(raw: RawChallenge, locale: Locale) {
   const completed = !!raw.challengeProgress && raw.challengeProgress.length > 0 && raw.challengeProgress.every((progress) => progress.completed);
-  const repaired = repairChallenge(raw, raw.challengeOptions ?? []);
+  const repaired = repairChallenge(raw, raw.challengeOptions ?? [], { tolerantPairs: true });
   const challenge = { ...repaired.challenge, challengeOptions: repaired.options };
   return {
     ...challenge,
