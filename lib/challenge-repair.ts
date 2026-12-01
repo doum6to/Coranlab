@@ -90,6 +90,15 @@ export function repairChallenge<T extends Ch, O extends Opt>(challenge: T, optio
   let ch: T = challenge;
   let opts: O[] = options;
 
+  /* ANAGRAM of a single letter (an attached pronoun, a prefix): nothing to rebuild, and the
+     learner faces one tile. Asked as a true/false on its meaning instead. */
+  if (ch.type === "ANAGRAM" && opts.length < 2 && opts.length > 0 && ch.arabicWord && ch.frenchTranslation) {
+    const base = opts[0] as O & { id?: number };
+    const side = (text: string, correct: boolean, id: number | undefined) => ({ ...base, id, text, correct, frenchText: text, arabicText: null, pairIndex: null }) as O;
+    ch = { ...ch, type: "VRAI_FAUX", question: "Cette traduction est-elle correcte ?" };
+    opts = [side("VRAI", true, base.id), side("FAUX", false, base.id === undefined ? undefined : -base.id)];
+  }
+
   /* OPPOSITE: random "opposite" → plain QCM on the word's own meaning. */
   if (ch.type === "OPPOSITE") {
     const correct = opts.find((o) => o.correct);

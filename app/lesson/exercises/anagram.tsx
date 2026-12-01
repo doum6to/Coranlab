@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n/use-t";
 import { AFTER_ANSWER_MS, SpeakButton, useAutoPlayWord } from "@/components/word-audio";
 import { Translit } from "@/components/translit";
 import { MeaningPrompt, type ExerciseAction } from "./choice";
+import { sameArabicWord } from "@/lib/arabic-letters";
 
 type Props = {
   challenge: typeof challenges.$inferSelect;
@@ -22,9 +23,6 @@ type Props = {
   disabled?: boolean;
 };
 
-// Tatweel and spaces are dropped when the letter tiles are generated, so the target must drop
-// them too: otherwise a prefix written with a tatweel could never be matched.
-const normalize = (s: string) => s.replace(/[\sـ​-‏]/g, "");
 
 /** The meaning is given; the learner rebuilds the Arabic word from its letters, right to left. */
 export const Anagram = ({ challenge, options, status, onCorrect, onWrong, onAction, disabled }: Props) => {
@@ -47,7 +45,8 @@ export const Anagram = ({ challenge, options, status, onCorrect, onWrong, onActi
     onAction({
       label: "check",
       disabled: !complete,
-      run: () => (normalize(word) === normalize(challenge.arabicWord || "") ? onCorrect() : onWrong()),
+      // Judged with the very cut that made the tiles (see lib/arabic-letters.ts): the tiles in the right order always pass.
+      run: () => (sameArabicWord(word, challenge.arabicWord) ? onCorrect() : onWrong()),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [complete, word]);

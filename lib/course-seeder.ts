@@ -1,6 +1,7 @@
 import * as schema from "../db/schema";
 import { OPPOSITES } from "./opposites";
 import { sameMeaning } from "./challenge-repair";
+import { splitArabicLetters } from "./arabic-letters";
 
 /**
  * Builds the levels and exercises of a vocabulary list in the database: a discovery level
@@ -33,25 +34,6 @@ function pickRandom<T>(arr: T[], count: number, exclude?: T[]): T[] {
       )
     : arr;
   return shuffle(filtered).slice(0, count);
-}
-
-function splitArabicLetters(word: string): string[] {
-  const letters: string[] = [];
-  const diacritics = /[\u064B-\u065F\u0670\u06D6-\u06ED\u08D4-\u08E1\u08E3-\u08FF]/;
-  const tatweel = /\u0640/;
-
-  for (let i = 0; i < word.length; i++) {
-    const char = word[i];
-    if (char === " " || tatweel.test(char)) continue;
-    if (diacritics.test(char)) {
-      if (letters.length > 0) {
-        letters[letters.length - 1] += char;
-      }
-    } else {
-      letters.push(char);
-    }
-  }
-  return letters;
 }
 
 /** Exercise types used in mixed levels (everything except FLASHCARD & MATCHING).
@@ -341,7 +323,7 @@ export function createCourseSeeder(db: Db) {
       case "VRAI_FAUX":
         return seedOneVraiFaux(lessonId, order, word, allWords);
       case "ANAGRAM":
-        return seedOneAnagram(lessonId, order, word);
+        return seedOneAnagram(lessonId, order, word, allWords);
       case "QCM_INVERSE":
         return seedOneQCMInverse(lessonId, order, word, allWords);
       case "DRAG_DROP":
@@ -446,10 +428,13 @@ export function createCourseSeeder(db: Db) {
   async function seedOneAnagram(
     lessonId: number,
     order: number,
-    word: VocabWord
+    word: VocabWord,
+    allWords: VocabWord[]
   ) {
-    totalChallengesCount++;
     const letters = splitArabicLetters(word.arabic);
+    // Nothing to rebuild in a word of one letter (an attached pronoun, a prefix): ask its meaning instead.
+    if (letters.length < 2) return seedOneQCM(lessonId, order, word, allWords);
+    totalChallengesCount++;
 
     const [challenge] = await db
       .insert(schema.challenges)
