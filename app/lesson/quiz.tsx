@@ -155,6 +155,9 @@ export const Quiz = ({
   const [pos, setPos] = useState(0);
   // Exercises answered wrong at least once in this session.
   const [missed, setMissed] = useState<Set<number>>(new Set());
+  // How many times each exercise was missed, and the turn already judged (a turn is judged once).
+  const missCount = useRef<Map<number, number>>(new Map());
+  const judgedTurn = useRef(-1);
   const [selectedOption, setSelectedOption] = useState<number>();
   const [status, setStatus] = useState<"correct" | "wrong" | "none">("none");
 
@@ -256,7 +259,12 @@ export const Quiz = ({
 
   const step = 100 / challengesList.length;
 
+  /** After this many misses an exercise stops coming back: a lesson can always be finished. */
+  const MAX_MISSES = 3;
+
   const judgeRight = () => {
+    if (judgedTurn.current === pos) return;
+    judgedTurn.current = pos;
     if (!testMode) {
       unsavedRef.current.push(challenge.id);
       // Right at the first try only: a word found on its second chance was still missed.
@@ -270,6 +278,9 @@ export const Quiz = ({
   };
 
   const judgeWrong = () => {
+    if (judgedTurn.current === pos) return;
+    judgedTurn.current = pos;
+    missCount.current.set(queue[pos], (missCount.current.get(queue[pos]) ?? 0) + 1);
     setMissed((m) => new Set(m).add(queue[pos]));
     if (review && !testMode && pos < firstPass) {
       reviewRef.current.push({ id: challenge.id, right: false });
@@ -286,7 +297,16 @@ export const Quiz = ({
       // Moving on: the word of this exercise stops there.
       stopWord();
       // A wrong answer comes back at the end of the lesson; the bar only moves on right ones.
-      if (status === "wrong") setQueue((q) => [...q, q[pos]]);
+      if (status === "wrong") {
+        if ((missCount.current.get(queue[pos]) ?? 0) < MAX_MISSES) {
+          setQueue((q) => [...q, q[pos]]);
+        } else {
+          // Missed three times: the answer has been shown each time, the exercise is let through
+          // and saved, so that no exercise, whatever its flaw, can hold a learner in a lesson.
+          if (!testMode) { unsavedRef.current.push(challenge.id); void saveSoon(); }
+          setPercentage((prev) => prev + step);
+        }
+      }
       onNext();
       setStatus("none");
       setSelectedOption(undefined);
@@ -816,7 +836,7 @@ export function FinishedScreen({
       </div>
 
       {/* Victory nudge: ride the win to push Premium (free users only). */}
-      {!testMode && celebrate && !isPro && (
+      {!testMode && celebrate && !isPro && scorePercentage >= 70 && (
         <button
           onClick={() => usePremiumModal.getState().open()}
           className="animate-fade-in-up mt-4 text-sm font-semibold text-[#6967FB] hover:underline"
