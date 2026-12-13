@@ -16,11 +16,15 @@ const pool =
   globalForDb.pgPool ??
   new Pool({
     connectionString: dbUrl,
-    // In transaction mode, PgBouncer multiplexes for us so we need very few
-    // per-process connections. In session mode we can keep a small pool.
-    max: isTransactionMode ? 1 : 3,
+    // One connection per server instance, in both modes. In session mode the Supabase pooler
+    // only has 15 slots for the whole site: at three per instance, a handful of instances
+    // running at once (a busy moment, or simply every visit being tracked) used them all and
+    // the next request was refused with "max clients reached in session mode". Queries of
+    // one page now share a connection and run one after the other, a few milliseconds each.
+    max: 1,
     min: 0,
-    idleTimeoutMillis: 10000,
+    // Given back quickly, so an instance that has gone quiet does not sit on a slot.
+    idleTimeoutMillis: isTransactionMode ? 10000 : 3000,
     connectionTimeoutMillis: 5000,
     // PgBouncer transaction mode doesn't support prepared statements
     ...(isTransactionMode && {
