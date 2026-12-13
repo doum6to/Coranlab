@@ -3,6 +3,15 @@ import { sql } from "drizzle-orm";
 import db from "@/db/drizzle";
 
 type Row = { path: string; meta: string; d7: number; d30: number };
+
+/**
+ * Until this day, the tracking request of a visitor who was not signed in was sent to the
+ * login page and lost: only signed-in browsers were counted. Nothing before it is usable, so
+ * the funnel starts here (or 30 days ago, once that is later).
+ */
+const TRACKING_FIXED = "2026-12-13";
+const SINCE = sql`GREATEST(now() - interval '30 days', ${TRACKING_FIXED}::timestamp)`;
+const fixedRecently = () => Date.now() - new Date(TRACKING_FIXED + "T00:00:00Z").getTime() < 30 * 86_400_000;
 /** Unique visitors at the four moments of the onboarding. */
 type Stage = { started: number; paywall: number; checkout: number; buy: number };
 
@@ -39,13 +48,16 @@ export async function CommencerFunnelPanel() {
   let days: (Stage & { day: string })[] = [];
 
   try {
+    // One line per step, wherever it sat: a step moved in the admin keeps its visitors together,
+    // and is listed at its latest position.
     const res: any = await db.execute(sql`
-      SELECT path, meta,
+      SELECT path,
+        (array_agg(split_part(meta, '|', 1) ORDER BY created_at DESC))[1] || '|' || split_part(meta, '|', 2) AS meta,
         COUNT(DISTINCT session_id) FILTER (WHERE created_at > now() - interval '7 days')::int AS d7,
         COUNT(DISTINCT session_id)::int AS d30
       FROM analytics_event
-      WHERE event = 'cm_step' AND created_at > now() - interval '30 days' AND meta IS NOT NULL
-      GROUP BY path, meta;
+      WHERE event = 'cm_step' AND created_at > ${SINCE} AND meta LIKE '%|%'
+      GROUP BY path, split_part(meta, '|', 2);
     `);
     rows = ((res?.rows ?? res ?? []) as any[]).map((r) => ({ path: r.path || "?", meta: r.meta, d7: Number(r.d7) || 0, d30: Number(r.d30) || 0 }));
 
@@ -57,7 +69,7 @@ export async function CommencerFunnelPanel() {
         COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy30
       FROM analytics_event
       WHERE event IN ('cm_checkout_start', 'purchase') AND path IN ('/commencer', '/start')
-        AND created_at > now() - interval '30 days'
+        AND created_at > ${SINCE}
       GROUP BY path;
     `);
     for (const r of (ex?.rows ?? ex ?? []) as any[]) {
@@ -77,7 +89,7 @@ export async function CommencerFunnelPanel() {
         COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy30
       FROM analytics_event
       WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path = '/start')
-        AND created_at > now() - interval '30 days';
+        AND created_at > ${SINCE};
     `);
     const s0 = ((sum?.rows ?? sum ?? []) as any[])[0] ?? {};
     const num = (v: unknown) => Number(v) || 0;
@@ -93,7 +105,7 @@ export async function CommencerFunnelPanel() {
         COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy
       FROM analytics_event
       WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path = '/start')
-        AND created_at > now() - interval '14 days'
+        AND created_at > now() - interval '14 days' AND created_at > ${SINCE}
       GROUP BY 1 ORDER BY 1 DESC;
     `);
     days = ((perDay?.rows ?? perDay ?? []) as any[]).map((r) => ({ day: String(r.day), started: num(r.started), paywall: num(r.paywall), checkout: num(r.checkout), buy: num(r.buy) }));
@@ -211,7 +223,12 @@ function Summary({ summary, days }: { summary: { d7: Stage; d30: Stage }; days: 
 
   return (
     <div>
-      <h3 className="text-sm font-bold text-neutral-900">En un coup d&apos;œil (30 derniers jours, français et anglais réunis)</h3>
+      <h3 className="text-sm font-bold text-neutral-900">En un coup d&apos;œil ({fixedRecently() ? "depuis le 13 décembre" : "30 derniers jours"}, français et anglais réunis)</h3>
+      {fixedRecently() && (
+        <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
+          Jusqu&apos;au 13 décembre, les visiteurs non connectés n&apos;étaient pas enregistrés (seuls les achats l&apos;étaient). Les chiffres repartent donc de cette date : laisse passer une à deux semaines avant de conclure.
+        </p>
+      )}
       <div className="mt-2 grid gap-3 sm:grid-cols-4">
         {rows.map((r) => (
           <div key={r.key} className="rounded-xl border border-neutral-200 bg-white p-4">
