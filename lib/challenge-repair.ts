@@ -96,8 +96,12 @@ export function repairChallenge<T extends Ch, O extends Opt>(challenge: T, optio
       });
       ch = { ...ch, type: "QCM", question: "Quelle est la traduction de ce mot ?" };
     } else if (correct && meaning) {
-      // Genuine opposite: no distractor may be another valid opposite.
-      opts = dropAmbiguousDistractors(opts, label(correct), OPPOSITES[meaning] ?? []);
+      // Genuine opposite: no distractor may be another valid opposite, and the word's own
+      // meaning is not offered either. It is the answer a learner who reads the instruction
+      // too fast would pick: a trap that tests attention, not vocabulary.
+      const kept = dropAmbiguousDistractors(opts, label(correct), OPPOSITES[meaning] ?? []);
+      const fair = kept.filter((o) => o.correct || !sameMeaning(label(o), meaning));
+      opts = fair.length >= 2 ? fair : kept;
       return { challenge: ch, options: opts };
     }
   }

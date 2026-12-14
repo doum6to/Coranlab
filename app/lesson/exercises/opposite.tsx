@@ -26,8 +26,13 @@ export const Opposite = ({
   useAutoPlayWord(challenge.arabicWord, answered, false, AFTER_ANSWER_MS);
   return (
     <div className="flex flex-col items-center gap-4 sm:gap-6">
-      {/* Arabic word */}
-      <WordPrompt arabic={challenge.arabicWord} revealAids={answered} />
+      {/* The word. Once answered, its own meaning appears under it: the learner sees both the
+          word and the opposite that was asked for, instead of an answer that looks wrong. */}
+      <WordPrompt arabic={challenge.arabicWord} revealAids={answered}>
+        {answered && challenge.frenchTranslation ? (
+          <span className="animate-in fade-in"><span className="mr-1.5 font-medium text-brilliant-muted" aria-hidden>=</span>{challenge.frenchTranslation}</span>
+        ) : null}
+      </WordPrompt>
 
       {/* Options */}
       <Choices>

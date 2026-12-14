@@ -461,7 +461,7 @@ export const Quiz = ({
         gain={gainOf(challenge)}
         nextOnly={isSelfManaged && selfAction?.label === "next"}
         correctAnswer={status === "wrong" ? wrongAnswer() : undefined}
-        answerLabel={challenge.type === "SPOT_THE_ERROR" ? tq.lesson.wrongPairLabel : undefined}
+        answerLabel={challenge.type === "SPOT_THE_ERROR" ? tq.lesson.wrongPairLabel : challenge.type === "OPPOSITE" ? tq.lesson.oppositeLabel : undefined}
       />
     </>
   );

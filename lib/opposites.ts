@@ -1,15 +1,13 @@
 /**
  * Real opposite pairs within the vocabulary (keyed by the stored French
- * meaning, symmetric). Used by the seed to build OPPOSITE exercises and by
+ * meaning, symmetric). Only pairs a learner would call opposites without thinking: "this" and
+ * "that", "he who" and "she who", sun and moon, earth and sky are counterparts, not opposites,
+ * and asking for their "opposite" reads as a mistake of the app. A word left out of this table
+ * is simply asked for its own meaning. Used by the seed to build OPPOSITE exercises and by
  * the lesson readers to repair legacy OPPOSITE challenges that were generated
  * with a random "opposite" (which made no sense to learners).
  */
 const PAIRS: [string, string][] = [
-  // Demonstratives / relatives
-  ["Ceci (Masculin)", "Cela / Celui-là (Masculin)"],
-  ["Celle-ci (Féminin)", "Celle-là (Féminin)"],
-  ["Ceux-ci / Celles-ci (Pluriel)", "Ceux-là / Celles-là (Pluriel)"],
-  ["Celui qui (Masculin)", "Celle qui (Féminin)"],
   // Negations
   ["Oui", "Absolument pas"],
   ["Bien sûr / Si", "Absolument pas"],
@@ -27,11 +25,8 @@ const PAIRS: [string, string][] = [
   ["Premier", "Dernier"],
   ["Grand / Plus grand", "Peu / Petit"],
   ["Beaucoup / La plupart", "Peu / Petit"],
-  ["Meilleur", "Plus injuste"],
   // Nouns
-  ["Soleil", "Lune"],
   ["Nuit", "Jour"],
-  ["Terre", "Cieux / Ciel"],
   ["Vérité", "Faux"],
   ["L'Invisible", "L'Apparent / Témoignage"],
   ["Bonne action / Bien", "Mauvaise action / Péché"],
@@ -51,18 +46,14 @@ const PAIRS: [string, string][] = [
   ["Sortir", "Entrer"],
   ["Réparer", "Semer la corruption"],
   ["Noircir", "Blanchir"],
-  ["Mécroire", "Adorer"],
   ["Se souvenir", "Oublier"],
   ["Se rappeler", "Oublier"],
   ["Donner la vie", "Tuer"],
   ["Être guidé", "S'égarer"],
-  ["Guider", "S'égarer"],
   ["Pardonner", "Châtier"],
-  ["Savoir", "Oublier"],
   ["Patienter", "Se hâter"],
   ["Suivre", "Se détourner"],
   ["Élever", "Faire descendre"],
-  ["Mourir", "Donner la vie"],
 ];
 
 export const OPPOSITES: Record<string, string[]> = {};

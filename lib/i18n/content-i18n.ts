@@ -88,8 +88,8 @@ const QUESTIONS: Record<string, Tr> = {
     es: "Encuentra la pareja falsa",
   },
   "Trouve la traduction du contraire": {
-    en: "Find the translation of the opposite",
-    es: "Encuentra la traducción del contrario",
+    en: "What is the opposite of this word?",
+    es: "¿Cuál es el contrario de esta palabra?",
   },
   // NB: VRAI/FAUX option values are intentionally NOT translated here — the
   // VraiFaux exercise looks options up by their canonical "VRAI"/"FAUX" text
@@ -110,6 +110,7 @@ const FR_QUESTIONS: Record<string, string> = {
   "Trouvez le mot arabe correspondant": "Trouve le mot arabe qui correspond",
   "Choisissez la bonne traduction": "Choisis la bonne traduction",
   "Trouve la paire incorrecte": "Trouve la paire fausse",
+  "Trouve la traduction du contraire": "Quel est le contraire de ce mot ?",
   "Parie sur ta confiance !": "Tu connais ce mot ?",
 };
 
