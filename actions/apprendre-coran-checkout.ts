@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getApprendreCoranContent } from "@/lib/apprendre-coran-content";
@@ -43,7 +45,7 @@ export async function createApprendreCoranCheckout(plan: "weekly" | "annual") {
           },
         },
       ],
-      metadata: {
+      metadata: { ...tiktokClickMeta(),
         productType: "course",
         hasApp: "true",
         offer: "apprendre_coran",

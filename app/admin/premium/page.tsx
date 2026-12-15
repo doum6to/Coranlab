@@ -50,6 +50,7 @@ import { VideosForm } from "./videos-form";
 import { VipForm } from "./vip-form";
 import { AnalyticsPanel } from "./analytics-panel";
 import { RetentionPanel } from "./retention-panel";
+import { TikTokPanel } from "./tiktok-panel";
 import { ExerciseAuditPanel } from "./exercise-audit-panel";
 import { CommencerFunnelPanel } from "./commencer-funnel-panel";
 import { AdminTabs } from "./admin-tabs";
@@ -320,6 +321,11 @@ const AdminPremiumPage = async () => {
               key: "retention",
               label: "Rétention",
               node: <RetentionPanel />,
+            },
+            {
+              key: "tiktok",
+              label: "Suivi TikTok",
+              node: <TikTokPanel />,
             },
             {
               key: "analytics",

@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getCommencerContent } from "@/lib/commencer-content";
@@ -38,7 +40,7 @@ async function sessionParams(email: string | undefined, locale: Locale, currency
         unit_amount: paywall.amountCents,
       },
     }],
-    metadata: { productType: "course", hasApp: "true", offer: "commencer", plan: "lifetime", locale, currency },
+    metadata: { ...tiktokClickMeta(), productType: "course", hasApp: "true", offer: "commencer", plan: "lifetime", locale, currency },
   };
   return { params, doneUrl, base };
 }

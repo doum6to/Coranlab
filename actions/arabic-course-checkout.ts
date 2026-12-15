@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getArabicLandingContent } from "@/lib/arabic-landing-content";
@@ -31,7 +33,7 @@ export async function createArabicCourseCheckoutUrl() {
           },
         },
       ],
-      metadata: {
+      metadata: { ...tiktokClickMeta(),
         productType: "arabic_course",
       },
       success_url: absoluteUrl("/lire-larabe/merci?session_id={CHECKOUT_SESSION_ID}"),

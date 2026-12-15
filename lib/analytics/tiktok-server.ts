@@ -42,6 +42,13 @@ type ServerEventPayload = {
   ip?: string;
   /** Optional user agent (from req headers). */
   userAgent?: string;
+  /** TikTok's click id (from the landing address) and the pixel's browser id: what ties the event to an ad. */
+  ttclid?: string;
+  ttp?: string;
+  /** Page the conversion started from. */
+  url?: string;
+  /** Code shown by Events Manager > Test events: the event then appears there at once and counts for nothing. */
+  testEventCode?: string;
   /** Monetary fields */
   value?: number;
   currency?: string;
@@ -59,10 +66,14 @@ function sha256Lower(value: string): string {
 
 let warnedMissingToken = false;
 
+export type TikTokSendResult = { sent: boolean; /** Why nothing was sent, or what TikTok answered. */ detail: string };
+
+export const tiktokServerConfigured = () => !!process.env.TIKTOK_PIXEL_ID && !!process.env.TIKTOK_ACCESS_TOKEN;
+
 export async function ttqServerTrack(
   event: ServerEvent,
   payload: ServerEventPayload = {}
-): Promise<void> {
+): Promise<TikTokSendResult> {
   const pixelId = process.env.TIKTOK_PIXEL_ID;
   const accessToken = process.env.TIKTOK_ACCESS_TOKEN;
 
@@ -73,21 +84,23 @@ export async function ttqServerTrack(
       );
       warnedMissingToken = true;
     }
-    return;
+    return { sent: false, detail: "TIKTOK_PIXEL_ID ou TIKTOK_ACCESS_TOKEN absent des variables d'environnement" };
   }
 
   const eventTime =
     payload.event_time ?? Math.floor(Date.now() / 1000);
 
   const user: Record<string, unknown> = {};
-  if (payload.email) user.email = [sha256Lower(payload.email)];
+  if (payload.email) user.email = sha256Lower(payload.email);
   if (payload.phone) {
     // E.164, digits + leading '+', no spaces — then hashed.
     const normalized = payload.phone.replace(/[^\d+]/g, "");
-    if (normalized) user.phone = [sha256Lower(normalized)];
+    if (normalized) user.phone = sha256Lower(normalized);
   }
   if (payload.ip) user.ip = payload.ip;
   if (payload.userAgent) user.user_agent = payload.userAgent;
+  if (payload.ttclid) user.ttclid = payload.ttclid;
+  if (payload.ttp) user.ttp = payload.ttp;
 
   const properties: Record<string, unknown> = {};
   if (payload.value !== undefined) properties.value = payload.value;
@@ -107,12 +120,14 @@ export async function ttqServerTrack(
   const body = {
     event_source: "web",
     event_source_id: pixelId,
+    ...(payload.testEventCode && { test_event_code: payload.testEventCode }),
     data: [
       {
         event: event,
         event_time: eventTime,
         ...(payload.event_id && { event_id: payload.event_id }),
         ...(Object.keys(user).length && { user }),
+        ...(payload.url && { page: { url: payload.url } }),
         ...(Object.keys(properties).length && { properties }),
       },
     ],
@@ -136,14 +151,17 @@ export async function ttqServerTrack(
       console.error(
         `[ttqServer] ${event} failed — ${res.status} ${text.slice(0, 300)}`
       );
-      return;
+      return { sent: false, detail: `TikTok a répondu ${res.status} : ${text.slice(0, 200)}` };
     }
 
     const json: any = await res.json().catch(() => null);
     if (json?.code !== 0) {
       console.error(`[ttqServer] ${event} API error:`, json);
+      return { sent: false, detail: `TikTok a refusé l'événement (code ${json?.code ?? "?"}) : ${String(json?.message ?? "").slice(0, 200)}` };
     }
+    return { sent: true, detail: "Accepté par TikTok" };
   } catch (err) {
     console.error(`[ttqServer] ${event} fetch error:`, err);
+    return { sent: false, detail: "TikTok injoignable depuis le serveur" };
   }
 }

@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getDuasLandingContent } from "@/lib/duas-landing-content";
@@ -30,7 +32,7 @@ export async function createDuasEmbeddedCheckout() {
           },
         },
       ],
-      metadata: {
+      metadata: { ...tiktokClickMeta(),
         productType: "drive",
         product: "duas",
         locale: "fr",

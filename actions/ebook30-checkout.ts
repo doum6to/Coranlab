@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getEbook30Content } from "@/lib/ebook30-content";
@@ -32,7 +34,7 @@ export async function createEbook30EmbeddedCheckout() {
           },
         },
       ],
-      metadata: {
+      metadata: { ...tiktokClickMeta(),
         productType: "course",
         hasApp: "true",
         offer: "coran_ebook30",

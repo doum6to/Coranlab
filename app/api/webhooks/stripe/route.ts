@@ -24,6 +24,7 @@ import {
   sendPaymentFailed,
 } from "@/lib/email/send-trial-emails";
 import { ttqServerTrack } from "@/lib/analytics/tiktok-server";
+import { tiktokUserFromMeta } from "@/lib/analytics/tiktok-click";
 import { recordPurchaseEvent } from "@/lib/analytics/purchase-event";
 
 /**
@@ -109,9 +110,10 @@ export async function POST(req: Request) {
         const amountCents = session.amount_total ?? 2700;
         await ttqServerTrack("CompletePayment", {
           event_id: session.id,
+          ...tiktokUserFromMeta(session.metadata),
           email,
           value: amountCents / 100,
-          currency: "EUR",
+          currency: (session.currency || "eur").toUpperCase(),
           contentId: "arabic_course",
           contentName: "Lire l'arabe en 7h",
           contentCategory: "course",
@@ -157,9 +159,10 @@ export async function POST(req: Request) {
         if (!r.ok) console.error("[Webhook] book email failed:", r.error);
         await ttqServerTrack("CompletePayment", {
           event_id: session.id,
+          ...tiktokUserFromMeta(session.metadata),
           email,
           value: (session.amount_total ?? 0) / 100,
-          currency: "EUR",
+          currency: (session.currency || "eur").toUpperCase(),
           contentId: `book_${slug}`,
           contentName: title,
           contentCategory: "ebook",
@@ -269,10 +272,11 @@ export async function POST(req: Request) {
         const amountCents = session.amount_total ?? (hasApp ? 2496 : 999);
         await ttqServerTrack("CompletePayment", {
           event_id: session.id,
+          ...tiktokUserFromMeta(session.metadata),
           email,
           phone: session.customer_details?.phone || undefined,
           value: amountCents / 100,
-          currency: "EUR",
+          currency: (session.currency || "eur").toUpperCase(),
           contentId: hasApp ? "course_plus_app" : "course_only",
           contentName: hasApp
             ? "Le Pack + Application"
@@ -347,9 +351,10 @@ export async function POST(req: Request) {
           // even if the user never hits a page with the client pixel.
           await ttqServerTrack("StartTrial", {
             event_id: session.id,
+            ...tiktokUserFromMeta(session.metadata),
             email,
             value: 0,
-            currency: "EUR",
+            currency: (session.currency || "eur").toUpperCase(),
             contentId: "monthly_trial",
             contentName: "Quranlab Premium — Essai 7j",
             contentCategory: "subscription",

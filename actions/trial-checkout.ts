@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getServerStrings } from "@/lib/i18n/server-t";
@@ -54,13 +56,13 @@ export async function createTrialCheckoutUrl(params: {
       ],
       subscription_data: {
         trial_period_days: 7,
-        metadata: {
+        metadata: { ...tiktokClickMeta(),
           userId,
           plan: "monthly_trial",
           locale,
         },
       },
-      metadata: {
+      metadata: { ...tiktokClickMeta(),
         userId,
         plan: "monthly_trial",
         locale,

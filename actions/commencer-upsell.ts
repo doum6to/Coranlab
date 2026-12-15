@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getCommencerContent } from "@/lib/commencer-content";
@@ -44,7 +46,7 @@ export async function createArabicUpsellCheckout(originalSessionId: string) {
           unit_amount: Math.max(50, upsell.amountCents),
         },
       }],
-      metadata: { productType: "arabic_course", offer: "commencer_upsell" },
+      metadata: { ...tiktokClickMeta(), productType: "arabic_course", offer: "commencer_upsell" },
       success_url: absoluteUrl(`/commencer/merci?session_id=${encodeURIComponent(originalSessionId)}&upsell=done&item=arabic`),
       cancel_url: absoluteUrl(`/commencer/merci?session_id=${encodeURIComponent(originalSessionId)}&upsell=skip&item=arabic`),
     });

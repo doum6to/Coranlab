@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { getPriereVslContent } from "@/lib/priere-vsl-content";
@@ -33,7 +35,7 @@ export async function createCoranPriereEmbeddedCheckout() {
           },
         },
       ],
-      metadata: {
+      metadata: { ...tiktokClickMeta(),
         productType: "course",
         hasApp: "true",
         offer: "coran_guide",

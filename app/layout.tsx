@@ -101,6 +101,12 @@ export default function RootLayout({
         {/* TikTok Pixel — fires ttq.page() on every page load for ad
             attribution and retargeting. Loaded after the page is
             interactive so it never blocks paint. */}
+        {/* TikTok adds its click id to the address the ad opens. Kept in a cookie of our own for 30
+            days, so the server can hand it back to TikTok with the sale even if the pixel was
+            blocked or the purchase happens on a later visit. */}
+        <Script id="tiktok-click-id" strategy="beforeInteractive">
+          {`try{var m=location.search.match(/[?&]ttclid=([^&#]+)/);if(m)document.cookie="ql_ttclid="+m[1]+";path=/;max-age=2592000;SameSite=Lax";}catch(e){}`}
+        </Script>
         <Script id="tiktok-pixel" strategy="afterInteractive">
           {`
 !function (w, d, t) {

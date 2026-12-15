@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 import { currentUser } from "@/lib/supabase/server";
@@ -60,7 +62,7 @@ export async function createBookCheckout(slug: string, origin: Origin) {
           unit_amount: Math.max(50, book.amountCents),
         },
       }],
-      metadata: { productType: "book", bookSlug: slug, bookType: bookPurchaseType(slug), offer: origin.from === "commencer" ? "commencer_upsell" : "boutique", locale },
+      metadata: { ...tiktokClickMeta(), productType: "book", bookSlug: slug, bookType: bookPurchaseType(slug), offer: origin.from === "commencer" ? "commencer_upsell" : "boutique", locale },
       success_url: success,
       cancel_url: cancel,
     });

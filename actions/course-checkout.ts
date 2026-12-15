@@ -1,5 +1,7 @@
 "use server";
 
+import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
+
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 
@@ -45,7 +47,7 @@ export async function createCourseCheckoutUrl(withApp: boolean) {
             },
           },
         ],
-        metadata: {
+        metadata: { ...tiktokClickMeta(),
           productType: "course",
           hasApp: "false",
         },
@@ -89,11 +91,11 @@ export async function createCourseCheckoutUrl(withApp: boolean) {
         },
       ],
       subscription_data: {
-        metadata: {
+        metadata: { ...tiktokClickMeta(),
           productType: "course_plus_app",
         },
       },
-      metadata: {
+      metadata: { ...tiktokClickMeta(),
         productType: "course",
         hasApp: "true",
       },
