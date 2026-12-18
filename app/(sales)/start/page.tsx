@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 
 import { RivePreloads } from "@/components/rive-preloads";
 import { currencyForCountry } from "@/lib/geo-currency";
+import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { COMMENCER_EN } from "@/lib/commencer-en";
 
@@ -21,11 +22,15 @@ export const metadata: Metadata = {
 };
 
 /** English onboarding + lifetime paywall at /start (static content, no upsells). */
-export default function CommencerEnPage({ searchParams }: { searchParams?: { step?: string } }) {
+export default async function CommencerEnPage({ searchParams }: { searchParams?: { step?: string } }) {
+  // Price test: the paywall shows the price of this visitor's side (see lib/price-test.ts).
+  const test = await getPriceTest();
+  const variant = visitorVariant();
+  const content = { ...COMMENCER_EN, paywall: { ...COMMENCER_EN.paywall, amountCents: priceFor(COMMENCER_EN.paywall.amountCents, test, variant) } };
   return (
     <LocaleProvider locale="en">
       <RivePreloads />
-      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={COMMENCER_EN} locale="en" initialStep={searchParams?.step} />
+      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} priceVariant={test.enabled ? variant : null} locale="en" initialStep={searchParams?.step} />
     </LocaleProvider>
   );
 }

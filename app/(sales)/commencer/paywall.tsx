@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { createCommencerCheckout } from "@/actions/commencer-checkout";
@@ -33,7 +33,7 @@ function gradientTitle(text: string) {
  * Then the value stack, social proof and guarantee; the sticky footer repeats
  * "one-time · no subscription" right under the button.
  */
-export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "EUR", earned }: { paywall: CommencerContent["paywall"]; email?: string; whenLabel: string; locale?: CmLocale; currency?: PaywallCurrency; earned?: { xp: number; words: number } | null }) {
+export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "EUR", earned, priceVariant = null }: { paywall: CommencerContent["paywall"]; email?: string; whenLabel: string; locale?: CmLocale; currency?: PaywallCurrency; earned?: { xp: number; words: number } | null; /** This visitor's side of the price test, while one runs (the price shown already is theirs). */ priceVariant?: "A" | "B" | null }) {
   const ui = CM_UI[locale];
   // Same number in the visitor's currency (detected from their country).
   // Prices use non-breaking spaces so "14,99 €" never splits across two lines.
@@ -52,10 +52,16 @@ export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "
 
   const [sheet, setSheet] = useState(false);
 
+  // Price test: who saw which price, and who went on to pay with it.
+  useEffect(() => {
+    if (priceVariant) track("cm_price_view", priceVariant);
+  }, [priceVariant]);
+
   // The button opens the on-page payment sheet (no page change).
   const openSheet = () => {
     setErr(null);
     track("cm_checkout_start", currency);
+    if (priceVariant) track("cm_price_click", priceVariant);
     ttqTrack("InitiateCheckout", { content_category: "commencer", content_id: "commencer_lifetime", currency, value: paywall.amountCents / 100 });
     setSheet(true);
   };

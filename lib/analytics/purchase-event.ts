@@ -57,6 +57,7 @@ export async function recordPurchaseEvent(session: Stripe.Checkout.Session) {
       sessionId: session.id,
       meta: JSON.stringify({
         variant,
+        ...(session.metadata?.price_variant ? { price_variant: session.metadata.price_variant } : {}),
         amount:
           typeof session.amount_total === "number"
             ? session.amount_total / 100

@@ -6,7 +6,18 @@ export async function middleware(request: NextRequest) {
   // has no use for one. (It used to be sent to the login page for every visitor who was not
   // signed in, so only signed-in browsers were ever counted.)
   if (request.nextUrl.pathname === "/api/track") return NextResponse.next();
-  return await updateSession(request);
+  // Price test of the onboarding paywall: a visitor is put on one side once (see
+  // lib/price-test.ts). Set on the request too, so the page of this very visit already knows it.
+  const path = request.nextUrl.pathname;
+  const onboarding = path === "/commencer" || path === "/start" || path === "/en/commencer";
+  let assigned: string | null = null;
+  if (onboarding && !request.cookies.get("ql_pv")) {
+    assigned = Math.random() < 0.5 ? "A" : "B";
+    request.cookies.set("ql_pv", assigned);
+  }
+  const response = await updateSession(request);
+  if (assigned) response.cookies.set("ql_pv", assigned, { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax" });
+  return response;
 }
 
 export const config = {

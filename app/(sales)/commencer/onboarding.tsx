@@ -64,7 +64,7 @@ const GLOBAL_CSS = `${AMIRI_CSS}
 /* ------------------------------------------------------------------ */
 /* Main component                                                       */
 
-export function CommencerOnboarding({ content, initialStep, locale = "fr", currency = "EUR" }: { content: CommencerContent; initialStep?: string; locale?: CmLocale; currency?: PaywallCurrency }) {
+export function CommencerOnboarding({ content, initialStep, locale = "fr", currency = "EUR", priceVariant = null }: { content: CommencerContent; initialStep?: string; locale?: CmLocale; currency?: PaywallCurrency; /** This visitor's side of the price test, while one runs. */ priceVariant?: "A" | "B" | null }) {
   const ui = CM_UI[locale];
   // The Qur'anic font is fetched up front: the first Arabic word only appears a dozen screens in,
   // and it should not flash in a fallback face at that moment.
@@ -211,7 +211,7 @@ export function CommencerOnboarding({ content, initialStep, locale = "fr", curre
           <AnimatePresence custom={nav} initial={false}>
             <motion.div key={index} custom={nav} variants={variants} initial="enter" animate="center" exit="exit" className="absolute inset-0 flex flex-col">
               {isPaywall ? (
-                <Paywall paywall={content.paywall} email={email} whenLabel={whenLabel} locale={locale} currency={currency} earned={earned} />
+                <Paywall paywall={content.paywall} email={email} whenLabel={whenLabel} locale={locale} currency={currency} earned={earned} priceVariant={priceVariant} />
               ) : (
                 <Screen ui={ui} locale={locale} onEarned={setEarned} onBottomTint={setBottomTint} step={step} answers={answers} setAnswer={setAnswer} time={time} setTime={setTime} goalDateLabel={goalDateLabel} onNext={go} onEmail={onEmail} level={level} levelLabel={levelLabel} minutes={minutes} whenLabel={whenLabel} arabic={splash?.arabic ?? "قُرْآن"} />
               )}

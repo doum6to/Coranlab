@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 
 import { RivePreloads } from "@/components/rive-preloads";
 import { currencyForCountry } from "@/lib/geo-currency";
+import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 import { getCommencerContent } from "@/lib/commencer-content";
 
 import { CommencerOnboarding } from "./onboarding";
@@ -20,11 +21,14 @@ export const metadata: Metadata = {
 };
 
 export default async function CommencerPage({ searchParams }: { searchParams?: { step?: string } }) {
-  const content = await getCommencerContent();
+  const [base, test] = await Promise.all([getCommencerContent(), getPriceTest()]);
+  // Price test: the paywall shows the price of this visitor's side (see lib/price-test.ts).
+  const variant = visitorVariant();
+  const content = { ...base, paywall: { ...base.paywall, amountCents: priceFor(base.paywall.amountCents, test, variant) } };
   return (
     <>
       <RivePreloads />
-      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} initialStep={searchParams?.step} />
+      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} priceVariant={test.enabled ? variant : null} initialStep={searchParams?.step} />
     </>
   );
 }

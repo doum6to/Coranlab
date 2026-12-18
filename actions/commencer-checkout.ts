@@ -7,6 +7,7 @@ import { absoluteUrl } from "@/lib/utils";
 import { getCommencerContent } from "@/lib/commencer-content";
 import { COMMENCER_EN } from "@/lib/commencer-en";
 import { isPaywallCurrency, type PaywallCurrency } from "@/lib/geo-currency";
+import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 
 /**
  * Stripe Checkout for the /commencer paywall — a ONE-TIME lifetime payment
@@ -22,9 +23,13 @@ async function sessionParams(email: string | undefined, locale: Locale, currency
   // Same amount (e.g. 1499 minor units) charged in the visitor's currency.
   const currency: PaywallCurrency = isPaywallCurrency(currencyIn) ? currencyIn : "EUR";
   const { paywall } = locale === "en" ? COMMENCER_EN : await getCommencerContent();
+  // Price test: this visitor's side decides the amount, here on the server.
+  const test = await getPriceTest();
+  const variant = visitorVariant();
+  const amountCents = priceFor(paywall.amountCents, test, variant);
   // FR flow lives at /commencer, the English one at /start.
   const base = locale === "fr" ? "/commencer" : "/start";
-  const doneUrl = absoluteUrl(`${base}/merci?session_id={CHECKOUT_SESSION_ID}&value=${(paywall.amountCents / 100).toFixed(2)}&cur=${currency}`);
+  const doneUrl = absoluteUrl(`${base}/merci?session_id={CHECKOUT_SESSION_ID}&value=${(amountCents / 100).toFixed(2)}&cur=${currency}`);
   const params = {
     mode: "payment" as const,
     locale,
@@ -37,10 +42,10 @@ async function sessionParams(email: string | undefined, locale: Locale, currency
           name: locale === "fr" ? "Quranlab Premium — Accès à vie" : "Quranlab Premium — Lifetime access",
           description: locale === "fr" ? "Paiement unique. Toutes les leçons, à vie, sans abonnement." : "One-time payment. Every lesson, for life, no subscription.",
         },
-        unit_amount: paywall.amountCents,
+        unit_amount: amountCents,
       },
     }],
-    metadata: { ...tiktokClickMeta(), productType: "course", hasApp: "true", offer: "commencer", plan: "lifetime", locale, currency },
+    metadata: { ...tiktokClickMeta(), productType: "course", hasApp: "true", offer: "commencer", plan: "lifetime", locale, currency, ...(test.enabled ? { price_variant: variant } : {}) },
   };
   return { params, doneUrl, base };
 }
