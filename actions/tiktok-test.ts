@@ -21,6 +21,9 @@ export async function sendTikTokTestEvent(testCode: string): Promise<TikTokSendR
   return ttqServerTrack("CompletePayment", {
     testEventCode: code,
     event_id: `admin_test_${Date.now()}`,
+    // A placeholder buyer, so the test looks like a real sale (which always carries the buyer's
+    // e-mail) and TikTok does not warn about a missing one.
+    email: "test@quranlab.app",
     value: 14.99,
     currency: "EUR",
     contentId: "commencer_lifetime",
