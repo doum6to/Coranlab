@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
-import { createCommencerCheckout } from "@/actions/commencer-checkout";
+import { createCommencerCheckout, noteCommencerCheckoutStarted } from "@/actions/commencer-checkout";
 import { ttqTrack } from "@/lib/analytics/tiktok";
 import { track } from "@/lib/analytics/track";
 import type { CommencerContent } from "@/lib/commencer-shared";
@@ -63,6 +63,8 @@ export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "
     track("cm_checkout_start", currency);
     if (priceVariant) track("cm_price_click", priceVariant);
     ttqTrack("InitiateCheckout", { content_category: "commencer", content_id: "commencer_lifetime", currency, value: paywall.amountCents / 100 });
+    // Known address: if the payment is left unfinished, one reminder goes out the next morning.
+    if (email) void noteCommencerCheckoutStarted(email, locale, currency).catch(() => undefined);
     setSheet(true);
   };
 

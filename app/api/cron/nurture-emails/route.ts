@@ -6,6 +6,7 @@ import { funnelLead, coursePurchase } from "@/db/schema";
 import { getLeadMagnetContent } from "@/lib/lead-magnet-content";
 import { sendNurtureEmail } from "@/lib/email/send-lead-emails";
 import { ensureLeadTable } from "@/actions/lead-magnet";
+import { runCheckoutReminders, type ReminderRun } from "@/lib/checkout-reminder";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +29,15 @@ export async function GET(req: Request) {
     await ensureLeadTable();
   } catch (e) {
     console.error("[cron/nurture] ensure table failed:", e);
+  }
+
+  // Unfinished payments of the onboarding: one reminder each, independent of the drip below.
+  let checkout: ReminderRun | { error: string };
+  try {
+    checkout = await runCheckoutReminders();
+  } catch (e) {
+    console.error("[cron/nurture] checkout reminders failed:", e);
+    checkout = { error: "failed" };
   }
 
   const content = await getLeadMagnetContent();
@@ -100,8 +110,8 @@ export async function GET(req: Request) {
     }
   } catch (e) {
     console.error("[cron/nurture] run failed:", e);
-    return NextResponse.json({ error: "run failed" }, { status: 500 });
+    return NextResponse.json({ error: "run failed", checkout }, { status: 500 });
   }
 
-  return NextResponse.json({ ok: true, sent, stopped, finished });
+  return NextResponse.json({ ok: true, sent, stopped, finished, checkout });
 }

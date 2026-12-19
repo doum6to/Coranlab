@@ -388,3 +388,20 @@ export const xpBoost = pgTable("xp_boost", {
   userId: text("user_id").primaryKey(),
   until: timestamp("until", { withTimezone: true }).notNull(),
 });
+
+/**
+ * A visitor of the onboarding who opened the payment with a known e-mail address: what the
+ * reminder of the next morning needs (their language, currency and side of the price test).
+ * Created at runtime by lib/checkout-reminder.ts.
+ */
+export const checkoutIntent = pgTable("checkout_intent", {
+  email: text("email").primaryKey(),
+  locale: text("locale").notNull().default("fr"),
+  currency: text("currency").notNull().default("EUR"),
+  priceVariant: text("price_variant"),
+  startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
+  /** When this address was dealt with by the reminder run, and how: sent, paid, opted_out or failed. */
+  reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+  reminderOutcome: text("reminder_outcome"),
+  resumedAt: timestamp("resumed_at", { withTimezone: true }),
+});

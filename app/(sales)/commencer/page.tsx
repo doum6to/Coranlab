@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 
 import { RivePreloads } from "@/components/rive-preloads";
 import { currencyForCountry } from "@/lib/geo-currency";
 import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
+import { RESUME_EMAIL_COOKIE } from "@/lib/checkout-resume";
 import { getCommencerContent } from "@/lib/commencer-content";
 
 import { CommencerOnboarding } from "./onboarding";
@@ -24,11 +25,13 @@ export default async function CommencerPage({ searchParams }: { searchParams?: {
   const [base, test] = await Promise.all([getCommencerContent(), getPriceTest()]);
   // Price test: the paywall shows the price of this visitor's side (see lib/price-test.ts).
   const variant = visitorVariant();
+  // Back from the reminder e-mail: the address is already known (set by /api/leads/resume).
+  const resumeEmail = cookies().get(RESUME_EMAIL_COOKIE)?.value || undefined;
   const content = { ...base, paywall: { ...base.paywall, amountCents: priceFor(base.paywall.amountCents, test, variant) } };
   return (
     <>
       <RivePreloads />
-      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} priceVariant={test.enabled ? variant : null} initialStep={searchParams?.step} />
+      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} priceVariant={test.enabled ? variant : null} initialStep={searchParams?.step} initialEmail={resumeEmail} />
     </>
   );
 }

@@ -1,0 +1,48 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { getCheckoutReminderStats, type ReminderStats } from "@/actions/checkout-reminder";
+
+const pct = (n: number, base: number) => (base > 0 ? `${((n / base) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "–");
+
+/**
+ * Reminder of unfinished payments: a visitor who gave their e-mail, opened the payment and
+ * left without paying gets one message the next morning. Shows what it brought back.
+ */
+export function CheckoutReminderCard() {
+  const [stats, setStats] = useState<ReminderStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    void getCheckoutReminderStats().then((s) => ("error" in s ? setError(s.error) : setStats(s)));
+  }, []);
+
+  const figures: { label: string; value: string; note?: string }[] = stats ? [
+    { label: "Relances envoyées", value: String(stats.sent) },
+    { label: "Revenus par le lien", value: String(stats.resumed), note: pct(stats.resumed, stats.sent) },
+    { label: "Ont payé ensuite", value: String(stats.bought), note: pct(stats.bought, stats.sent) },
+  ] : [];
+
+  return (
+    <div className="max-w-3xl rounded-2xl border border-neutral-200 bg-white p-6">
+      <h2 className="text-lg font-bold text-neutral-900">Relance des paiements non terminés</h2>
+      <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+        Un visiteur qui a donné son e-mail, ouvert le paiement puis quitté sans payer reçoit un seul message le lendemain matin, avec un lien qui le ramène au paywall au prix qu&apos;il a vu.
+        Rien n&apos;est envoyé à ceux qui ont payé entre-temps ou qui se sont désabonnés. Chiffres des 30 derniers jours.
+      </p>
+      {error && <p className="mt-3 text-sm font-semibold text-red-600" role="alert">{error}</p>}
+      {!stats && !error && <p className="mt-3 text-sm text-neutral-500">Lecture…</p>}
+      {stats && (
+        <dl className="mt-4 grid grid-cols-3 gap-3">
+          {figures.map((f) => (
+            <div key={f.label} className="rounded-xl bg-neutral-50 p-4">
+              <dt className="text-xs font-semibold text-neutral-600">{f.label}</dt>
+              <dd className="mt-1 text-2xl font-bold tabular-nums text-neutral-900">{f.value}{f.note && <span className="ml-2 text-sm font-semibold text-neutral-500">{f.note}</span>}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {stats && stats.sent === 0 && <p className="mt-3 text-xs text-neutral-500">Aucune relance pour l&apos;instant : la première part le lendemain matin d&apos;un paiement laissé en cours.</p>}
+    </div>
+  );
+}

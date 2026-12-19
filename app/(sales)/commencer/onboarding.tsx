@@ -64,7 +64,7 @@ const GLOBAL_CSS = `${AMIRI_CSS}
 /* ------------------------------------------------------------------ */
 /* Main component                                                       */
 
-export function CommencerOnboarding({ content, initialStep, locale = "fr", currency = "EUR", priceVariant = null }: { content: CommencerContent; initialStep?: string; locale?: CmLocale; currency?: PaywallCurrency; /** This visitor's side of the price test, while one runs. */ priceVariant?: "A" | "B" | null }) {
+export function CommencerOnboarding({ content, initialStep, initialEmail, locale = "fr", currency = "EUR", priceVariant = null }: { content: CommencerContent; initialStep?: string; /** Known address of a visitor who comes back from the payment reminder. */ initialEmail?: string; locale?: CmLocale; currency?: PaywallCurrency; /** This visitor's side of the price test, while one runs. */ priceVariant?: "A" | "B" | null }) {
   const ui = CM_UI[locale];
   // The Qur'anic font is fetched up front: the first Arabic word only appears a dozen screens in,
   // and it should not flash in a fallback face at that moment.
@@ -88,7 +88,7 @@ export function CommencerOnboarding({ content, initialStep, locale = "fr", curre
   const [nav, setNav] = useState<Nav>({ kind: "fade", dir: 1 });
   const [answers, setAnswers] = useState<Answers>({});
   const [time, setTime] = useState<TimeChoice | null>(null);
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(initialEmail ?? "");
   const [earned, setEarned] = useState<Earned | null>(null);
   // Colour of a sheet resting on the bottom edge (lesson feedback), so the phone's toolbar matches it.
   const [bottomTint, setBottomTint] = useState<string | null>(null);

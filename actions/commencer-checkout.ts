@@ -8,6 +8,8 @@ import { getCommencerContent } from "@/lib/commencer-content";
 import { COMMENCER_EN } from "@/lib/commencer-en";
 import { isPaywallCurrency, type PaywallCurrency } from "@/lib/geo-currency";
 import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
+import { noteCheckoutStarted } from "@/lib/checkout-reminder";
+import { captureFunnelLead } from "@/actions/funnel-lead";
 
 /**
  * Stripe Checkout for the /commencer paywall — a ONE-TIME lifetime payment
@@ -80,5 +82,22 @@ export async function createCommencerEmbeddedCheckout(email?: string, locale: Lo
   } catch (error: any) {
     console.error("[CommencerEmbeddedCheckout] Error:", error);
     return { error: error?.message || "Erreur inconnue" };
+  }
+}
+
+/**
+ * Called when a visitor whose e-mail is known opens the payment. Keeps what the reminder of
+ * the next morning needs (lib/checkout-reminder.ts) and marks the lead as having reached the
+ * payment. Best effort: the payment never waits for it.
+ */
+export async function noteCommencerCheckoutStarted(email: string, locale: Locale = "fr", currencyIn: PaywallCurrency = "EUR"): Promise<void> {
+  try {
+    const test = await getPriceTest();
+    await Promise.all([
+      noteCheckoutStarted({ email, locale, currency: currencyIn, variant: test.enabled ? visitorVariant() : null }),
+      captureFunnelLead({ email, locale, stage: "checkout", source: locale === "fr" ? "commencer" : `commencer_${locale}` }),
+    ]);
+  } catch (e) {
+    console.error("[CommencerCheckout] start not recorded:", (e as Error)?.message || e);
   }
 }
