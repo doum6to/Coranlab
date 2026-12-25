@@ -6,7 +6,7 @@ import { STORIES_COPY } from "@/lib/stories/config";
 
 const T = STORIES_COPY.board;
 
-export type BoardRow = { name: string | null; amount: string; when: string };
+export type BoardRow = { name: string | null; amount: string; when: string; monthly: boolean };
 
 /** The public list of supporters: most recent, or biggest. Names appear only when their owner asked. */
 export function Supporters({ recent, top }: { recent: BoardRow[]; top: BoardRow[] }) {
@@ -24,7 +24,7 @@ export function Supporters({ recent, top }: { recent: BoardRow[]; top: BoardRow[
         {rows.map((r, i) => (
           <li key={`${tab}-${i}`} className="st-row flex items-baseline gap-3 py-3.5" style={{ animationDelay: `${i * 45}ms` }}>
             <span className={`min-w-0 flex-1 truncate text-[1rem] ${r.name ? "font-semibold" : "italic text-[var(--st-muted)]"}`}>{r.name ?? T.anonymous}</span>
-            <span className="shrink-0 text-[0.8125rem] text-[var(--st-muted)]">{r.when}</span>
+            <span className="shrink-0 text-right text-[0.8125rem] text-[var(--st-muted)]">{r.monthly ? `${T.monthly} · ${r.when}` : r.when}</span>
             <span className="st-px shrink-0 text-[1.5rem]">{r.amount}</span>
           </li>
         ))}

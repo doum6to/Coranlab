@@ -46,9 +46,10 @@ export default function StoriesLayout({ children }: { children: React.ReactNode 
       </header>
       {children}
       <footer className="mx-auto max-w-[1160px] px-5 pb-12 pt-6 sm:px-8">
-        <div className="flex items-center gap-3 border-t-4 border-[#1B1740] pt-6 text-[0.875rem] text-[var(--st-muted)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t-4 border-[#1B1740] pt-6 text-[0.875rem] text-[var(--st-muted)]">
           <PixelIcon {...LANTERN} size={18} />
-          <span>© {new Date().getFullYear()} {STORIES_COPY.footer}</span>
+          <span className="whitespace-nowrap">© {new Date().getFullYear()} {STORIES_COPY.footer}</span>
+          <Link href={`${STORIES.base}/gerer`} className="inline-flex min-h-[44px] w-full items-center underline sm:ml-auto sm:w-auto decoration-[#3A3272] decoration-2 underline-offset-4 hover:text-[var(--st-cream)]">{STORIES_COPY.footerManage}</Link>
         </div>
       </footer>
     </div>

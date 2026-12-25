@@ -26,7 +26,8 @@ import {
 import { ttqServerTrack } from "@/lib/analytics/tiktok-server";
 import { tiktokUserFromMeta } from "@/lib/analytics/tiktok-click";
 import { recordPurchaseEvent } from "@/lib/analytics/purchase-event";
-import { recordDonation } from "@/lib/stories/donations";
+import { claimConfirmationMail, recordDonation, releaseConfirmationMail } from "@/lib/stories/donations";
+import { isDonationSubscription, sendMonthlyConfirmation } from "@/lib/stories/monthly";
 
 /**
  * Opens a Stripe Billing Portal session for the given customer so they can
@@ -174,15 +175,29 @@ export async function POST(req: Request) {
       return new NextResponse(null, { status: 200 });
     }
 
-    // --- Support payment of the pixel stories site: recorded, nothing else. No account, no
-    // course, no subscription. A failure answers 500 so Stripe delivers the event again.
+    // --- Support payment of the pixel stories site (once, or the first month of a monthly
+    // support): recorded, nothing else. No account, no course, no Quranlab subscription.
+    // A failure answers 500 so Stripe delivers the event again.
     if (session.metadata?.productType === "donation") {
       if (session.payment_status !== "paid") return new NextResponse(null, { status: 200 });
+      const donationSubId = session.mode === "subscription" && typeof session.subscription === "string" ? session.subscription : null;
       try {
-        await recordDonation({ sessionId: session.id, amountCents: session.amount_total ?? 0, currency: session.currency ?? "eur", displayName: session.metadata.display_name ?? null });
+        await recordDonation({ sessionId: session.id, amountCents: session.amount_total ?? 0, currency: session.currency ?? "eur", displayName: session.metadata.display_name ?? null, subscriptionId: donationSubId });
       } catch (err) {
         console.error("[Webhook] donation not recorded", session.id, err);
         return new NextResponse("Donation not recorded", { status: 500 });
+      }
+      // A monthly support gets one e-mail: it carries the link to stop it.
+      const donorEmail = session.customer_details?.email || session.customer_email;
+      if (donationSubId && donorEmail) {
+        try {
+          if (await claimConfirmationMail(session.id)) {
+            const sent = await sendMonthlyConfirmation({ email: donorEmail, amountCents: session.amount_total ?? 0, subscriptionId: donationSubId });
+            if (!sent) await releaseConfirmationMail(session.id);
+          }
+        } catch (err) {
+          console.error("[Webhook] monthly support e-mail failed", session.id, err);
+        }
       }
       return new NextResponse(null, { status: 200 });
     }
@@ -387,6 +402,22 @@ export async function POST(req: Request) {
         invoice.subscription as string
       );
 
+      // Monthly support of the pixel stories site: each later month is recorded like a payment
+      // (the first one was recorded with its Checkout session). No Quranlab access, e-mail or
+      // ad event is tied to it.
+      if (isDonationSubscription(subscription)) {
+        const firstInvoice = (invoice as any).billing_reason === "subscription_create";
+        if (!firstInvoice && (invoice.amount_paid ?? 0) > 0) {
+          try {
+            await recordDonation({ sessionId: invoice.id, amountCents: invoice.amount_paid, currency: invoice.currency ?? "eur", displayName: subscription.metadata.display_name ?? null, subscriptionId: subscription.id });
+          } catch (err) {
+            console.error("[Webhook] monthly donation not recorded", invoice.id, err);
+            return new NextResponse("Donation not recorded", { status: 500 });
+          }
+        }
+        return new NextResponse(null, { status: 200 });
+      }
+
       await db.update(userSubscription).set({
         stripePriceId: subscription.items.data[0].price.id,
         stripeCurrentPeriodEnd: new Date(
@@ -440,6 +471,13 @@ export async function POST(req: Request) {
     const invoice = event.data.object as Stripe.Invoice;
 
     if (invoice.subscription) {
+      const failedSub = await stripe.subscriptions.retrieve(invoice.subscription as string).catch(() => null);
+      // A failed month of a stories support: Stripe retries on its own schedule. It must never
+      // trigger the Quranlab "payment failed" e-mail.
+      if (isDonationSubscription(failedSub) || (invoice as any).subscription_details?.metadata?.productType === "donation") {
+        return new NextResponse(null, { status: 200 });
+      }
+
       // Revoke premium immediately on a failed charge attempt.
       await db.update(userSubscription).set({
         stripeCurrentPeriodEnd: ACCESS_REVOKED,
@@ -450,7 +488,6 @@ export async function POST(req: Request) {
           const portalUrl = await billingPortalUrlFor(
             invoice.customer as string
           );
-          const failedSub = await stripe.subscriptions.retrieve(invoice.subscription as string).catch(() => null);
           await sendPaymentFailed({
             email: invoice.customer_email,
             billingPortalUrl: portalUrl,

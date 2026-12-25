@@ -6,21 +6,29 @@ import { useEffect, useRef } from "react";
 export type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => void;
 
 /**
- * A scene drawn by code on a very small canvas (a few thousand pixels), then enlarged without
+ * A scene drawn by code on a very small grid (a few thousand pixels), then enlarged without
  * smoothing: that is what gives the pixel art look. The logical height is fixed; the width
  * follows the shape of the box, so the same scene fills a phone and a desktop card.
+ *
+ * The grid is enlarged by a whole number onto the visible canvas, which the browser then fits
+ * to the box: every drawn pixel keeps the same size on screen, whatever the box measures.
  *
  * It runs at a low frame rate on purpose (pixel art moves in steps), stops while it is off
  * screen or the tab is hidden, and shows one still frame to people who asked for less motion.
  */
-export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, fps = 12, label, className, still = 2 }: {
+export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxHeight, fps = 12, label, className, still = 2 }: {
   paint: Painter;
   /** Logical height, in drawn pixels. */
   height: number;
   minWidth?: number;
   maxWidth?: number;
+  /**
+   * For a scene of fixed width (minWidth = maxWidth) that may grow upwards instead: the
+   * logical height then follows the box, between `height` and this value.
+   */
+  maxHeight?: number;
   fps?: number;
-  /** What the scene shows, for screen readers. */
+  /** What the scene shows, for screen readers. Empty when something else already says it. */
   label: string;
   className?: string;
   /** The moment (in seconds) shown as a still frame when motion is reduced. */
@@ -34,7 +42,10 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, fps 
     const cv = canvas.current;
     if (!el || !cv) return;
     const ctx = cv.getContext("2d");
-    if (!ctx) return;
+    // The small grid the scene is painted on.
+    const grid = document.createElement("canvas");
+    const gctx = grid.getContext("2d");
+    if (!ctx || !gctx) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     let raf = 0;
@@ -44,14 +55,29 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, fps 
 
     const fit = () => {
       const r = el.getBoundingClientRect();
-      if (r.height < 1) return;
+      if (r.height < 1 || r.width < 1) return;
       const w = Math.max(minWidth, Math.min(maxWidth, Math.round((height * r.width) / r.height)));
-      if (cv.width !== w || cv.height !== height) {
-        cv.width = w;
-        cv.height = height;
+      const h = maxHeight ? Math.max(height, Math.min(maxHeight, Math.round((w * r.height) / r.width))) : height;
+      if (grid.width !== w || grid.height !== h) {
+        grid.width = w;
+        grid.height = h;
       }
+      const scale = Math.max(1, Math.min(Math.ceil((r.width * (window.devicePixelRatio || 1)) / w), Math.floor(2400 / w)));
+      if (cv.width !== w * scale || cv.height !== h * scale) {
+        cv.width = w * scale;
+        cv.height = h * scale;
+      }
+      draw(reduce ? still : shown);
+    };
+
+    let shown = 0;
+    const draw = (t: number) => {
+      shown = t;
+      gctx.imageSmoothingEnabled = false;
+      paint(gctx, grid.width, grid.height, t);
       ctx.imageSmoothingEnabled = false;
-      if (reduce) paint(ctx, cv.width, cv.height, still);
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(grid, 0, 0, cv.width, cv.height);
     };
 
     const frame = (now: number) => {
@@ -60,7 +86,7 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, fps 
       if (now - last >= 1000 / fps) {
         last = now;
         // The first frame can be stamped slightly before `started`: time never goes below zero.
-        paint(ctx, cv.width, cv.height, Math.max(0, now - started) / 1000);
+        draw(Math.max(0, now - started) / 1000);
       }
       raf = requestAnimationFrame(frame);
     };
@@ -85,11 +111,11 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, fps 
       io.disconnect();
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [paint, height, minWidth, maxWidth, fps, still]);
+  }, [paint, height, minWidth, maxWidth, maxHeight, fps, still]);
 
   return (
-    <div ref={box} className={className} role="img" aria-label={label}>
-      <canvas ref={canvas} width={minWidth} height={height} className="block h-full w-full" style={{ imageRendering: "pixelated" }} />
+    <div ref={box} className={className} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
+      <canvas ref={canvas} width={minWidth} height={height} className="block h-full w-full" />
     </div>
   );
 }

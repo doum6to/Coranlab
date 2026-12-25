@@ -15,27 +15,31 @@ export function SupportForm() {
   const [custom, setCustom] = useState("");
   const [showName, setShowName] = useState(false);
   const [name, setName] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"once" | "monthly" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const typed = parseFloat(custom.replace(",", "."));
   const amount = preset ?? (Number.isFinite(typed) ? Math.round(typed * 100) / 100 : NaN);
-  const valid = Number.isFinite(amount) && amount >= STORIES.minEuros && amount <= STORIES.maxEuros;
-  const invalidText = T.invalid.replace("{min}", String(STORIES.minEuros)).replace("{max}", STORIES.maxEuros.toLocaleString("fr-FR"));
+  const inRange = (max: number) => Number.isFinite(amount) && amount >= STORIES.minEuros && amount <= max;
+  const valid = inRange(STORIES.maxEuros);
+  const validMonthly = inRange(STORIES.maxMonthlyEuros);
+  const invalidText = (monthly: boolean) =>
+    (monthly ? T.invalidMonthly : T.invalid).replace("{min}", String(STORIES.minEuros)).replace("{max}", (monthly ? STORIES.maxMonthlyEuros : STORIES.maxEuros).toLocaleString("fr-FR"));
+  const label = valid ? euros(Math.round(amount * 100)) : "";
 
-  const pay = async () => {
+  const pay = async (monthly: boolean) => {
     if (busy) return;
-    if (!valid) { setError(invalidText); return; }
-    setBusy(true);
+    if (!(monthly ? validMonthly : valid)) { setError(invalidText(monthly)); return; }
+    setBusy(monthly ? "monthly" : "once");
     setError(null);
     try {
-      const res = await createSupportCheckout({ amountEuros: amount, name, showName });
+      const res = await createSupportCheckout({ amountEuros: amount, name, showName, monthly });
       if ("url" in res) { window.location.href = res.url; return; }
-      setError(res.error === "amount" ? invalidText : T.error);
+      setError(res.error === "amount" ? invalidText(monthly) : T.error);
     } catch {
       setError(T.error);
     }
-    setBusy(false);
+    setBusy(null);
   };
 
   return (
@@ -67,14 +71,18 @@ export function SupportForm() {
         </label>
       )}
 
-      <button type="button" onClick={pay} disabled={busy} className="st-btn mt-6 w-full">
-        {busy ? T.paying : valid ? `${T.pay} ${euros(Math.round(amount * 100))}` : STORIES_COPY.hero.cta}
+      {/* Two ways to pay the same amount: once (the main button), or every month. */}
+      <button type="button" onClick={() => pay(false)} disabled={busy !== null} className="st-btn mt-6 w-full">
+        {busy === "once" ? T.paying : valid ? `${T.pay} ${label}` : STORIES_COPY.hero.cta}
+      </button>
+      <button type="button" onClick={() => pay(true)} disabled={busy !== null} className="st-btn st-btn-ghost mt-4 w-full">
+        {busy === "monthly" ? T.paying : valid ? `${T.pay} ${label} ${T.perMonth}` : T.monthlyFallback}
       </button>
       {error && <p className="mt-3 text-[0.875rem] font-semibold text-[#FF9C8A]" role="alert">{error}</p>}
 
       <p className="mt-5 flex items-start gap-2 text-[0.8125rem] leading-relaxed text-[var(--st-muted)]">
         <PixelIcon {...LOCK} size={14} className="mt-[3px] shrink-0" />
-        <span>{T.secure} {T.notDeductible}</span>
+        <span>{T.secure} {T.monthlyNote} {T.notDeductible}</span>
       </p>
     </div>
   );

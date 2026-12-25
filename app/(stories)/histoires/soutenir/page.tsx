@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { COIN, HEART, PixelIcon, REEL } from "@/components/stories/pixel-icon";
-import { HeroScene, WorkshopScene } from "@/components/stories/scene-views";
+import { DesertScene, TrioScene, WorkshopScene } from "@/components/stories/scene-views";
 import { SupportForm } from "@/components/stories/support-form";
 import { Supporters, type BoardRow } from "@/components/stories/supporters";
 import { STORIES, STORIES_COPY, euros } from "@/lib/stories/config";
@@ -23,7 +23,7 @@ function ago(iso: string): string {
   if (s < 86400 * 30) return f.format(-Math.round(s / 86400), "day");
   return f.format(-Math.round(s / (86400 * 30)), "month");
 }
-const row = (s: Supporter): BoardRow => ({ name: s.name, amount: euros(s.amountCents), when: ago(s.at) });
+const row = (s: Supporter): BoardRow => ({ name: s.name, amount: euros(s.amountCents), when: ago(s.at), monthly: s.monthly });
 
 export default async function SupportPage() {
   const state = await getSupportState();
@@ -36,15 +36,14 @@ export default async function SupportPage() {
     <main className="mx-auto max-w-[1160px] px-5 pb-16 pt-8 sm:px-8 lg:pt-12">
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_408px] lg:gap-10">
         <div className="flex min-w-0 flex-col gap-8">
-          {/* Hero: the scene is drawn and animated by code (components/stories/scenes.ts). */}
+          {/* Hero: the three main characters. The picture is the author's; what moves on it is drawn by code (components/stories/trio.ts). */}
           <section className="st-card overflow-hidden" aria-labelledby="st-hero">
-            <div className="relative">
-              {/* Phone: the scene on top, the words under it. Wide screen: words on the left, the scene on the right, melting into the card. */}
-              <HeroScene className="aspect-[4/3] w-full sm:aspect-[16/9] lg:absolute lg:inset-y-0 lg:right-0 lg:aspect-auto lg:h-full lg:w-[54%]" />
-              <div className="pointer-events-none absolute inset-y-0 right-0 hidden w-[54%] lg:block" style={{ background: "linear-gradient(90deg, #1B1740 0%, rgba(27,23,64,0.5) 9%, rgba(27,23,64,0) 22%)" }} aria-hidden />
-              <div className="st-reveal relative flex flex-col justify-center px-6 pb-8 pt-6 sm:px-8 lg:min-h-[448px] lg:w-[49%] lg:py-12 lg:pl-10 lg:pr-0">
+            {/* Phone: the characters on top, the words under them. From a tablet up: words on the left, characters on the right. */}
+            <div className="sm:flex sm:flex-row-reverse sm:items-stretch">
+              <TrioScene className="shrink-0 sm:w-[46%]" />
+              <div className="st-reveal flex min-w-0 flex-1 flex-col justify-center px-6 pb-8 pt-6 sm:px-8 sm:py-8 lg:pl-10">
                 <p className="st-eyebrow">{T.hero.eyebrow}</p>
-                <h1 id="st-hero" className="st-px mt-4 text-[2.75rem] !leading-[0.95] sm:text-[3.25rem] lg:text-[2.875rem]">
+                <h1 id="st-hero" className="st-px mt-4 text-[2.75rem] !leading-[0.95] sm:text-[2.5rem] xl:text-[2.75rem]">
                   {T.hero.title[0]} <span className="block text-[var(--st-amber)]">{T.hero.title[1]}</span>
                 </h1>
                 <p className="mt-5 max-w-[34ch] text-[1.0625rem] leading-relaxed text-[#DCD3EE]">{T.hero.lead}</p>
@@ -106,7 +105,7 @@ export default async function SupportPage() {
         <ol className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-5">
           {T.workshop.steps.map((s, i) => (
             <li key={s.title} className="flex gap-4 sm:block">
-              <WorkshopScene index={i} className="st-card aspect-[8/5] w-[44%] shrink-0 overflow-hidden sm:w-full" />
+              <WorkshopScene index={i} className="st-card aspect-[8/5] w-[44%] shrink-0 self-start overflow-hidden sm:w-full" />
               <div className="min-w-0 sm:mt-5">
                 <p className="st-px text-[1.25rem] text-[var(--st-amber)]">{String(i + 1).padStart(2, "0")}</p>
                 <h3 className="st-px mt-1 text-[1.625rem]">{s.title}</h3>
@@ -122,6 +121,9 @@ export default async function SupportPage() {
         <h2 id="st-board" className="st-px text-[2.5rem] sm:text-[2.75rem]">{T.board.title}</h2>
         <Supporters recent={state.recent.map(row)} top={state.top.map(row)} />
       </section>
+
+      {/* The page ends on the desert of the stories, drawn and animated by code (components/stories/scenes.ts). */}
+      <DesertScene className="st-card mt-16 aspect-[2/1] w-full overflow-hidden sm:aspect-[3/1] lg:mt-24 lg:aspect-[7/2]" />
     </main>
   );
 }

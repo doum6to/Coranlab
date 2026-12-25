@@ -420,5 +420,9 @@ export const storyDonation = pgTable("story_donation", {
   displayName: text("display_name"),
   /** Lets a name be taken off the public list without touching the totals. */
   hidden: boolean("hidden").notNull().default(false),
+  /** Set on every payment of a monthly support: the Stripe subscription it belongs to. */
+  subscriptionId: text("subscription_id"),
+  /** The confirmation e-mail of a monthly support went out (it carries the link to stop it). */
+  mailSent: boolean("mail_sent").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

@@ -14,6 +14,8 @@ export const STORIES = {
   defaultAmount: 10,
   minEuros: 1,
   maxEuros: 2000,
+  /** Upper bound of a monthly support, lower on purpose: it is charged again every month. */
+  maxMonthlyEuros: 500,
 } as const;
 
 export const STORIES_COPY = {
@@ -33,7 +35,7 @@ export const STORIES_COPY = {
     empty: "Personne encore. La première pierre peut être la tienne.",
     points: [
       { title: "Tout va dans les épisodes", text: "Ce que tu donnes paie le temps de fabrication, les voix et les outils. Rien d'autre." },
-      { title: "Un paiement, pas un abonnement", text: "Tu choisis le montant, tu paies une fois. Rien ne se renouvelle tout seul." },
+      { title: "Une fois ou chaque mois", text: "Tu choisis le montant et le rythme. Le soutien mensuel s'arrête quand tu veux, sans donner de raison." },
     ],
   },
   form: {
@@ -43,10 +45,14 @@ export const STORIES_COPY = {
     showName: "Afficher mon nom dans la liste des soutiens",
     namePlaceholder: "Ton prénom ou ton pseudo",
     pay: "Soutenir de",
+    perMonth: "par mois",
+    monthlyFallback: "Soutenir chaque mois",
     paying: "Ouverture du paiement…",
     secure: "Paiement sécurisé par Stripe : carte, Apple Pay ou Google Pay.",
-    notDeductible: "Paiement unique. Ce soutien n'est pas un don déductible des impôts.",
+    monthlyNote: "Le soutien mensuel s'arrête quand tu veux, depuis le lien reçu par e-mail.",
+    notDeductible: "Ce soutien n'est pas un don déductible des impôts.",
     invalid: "Choisis un montant entre {min} € et {max} €.",
+    invalidMonthly: "Pour un soutien mensuel, choisis un montant entre {min} € et {max} €.",
     error: "Le paiement n'a pas pu s'ouvrir. Réessaie dans un instant.",
   },
   workshop: {
@@ -66,6 +72,7 @@ export const STORIES_COPY = {
     recent: "Récents",
     top: "Plus grands",
     anonymous: "Anonyme",
+    monthly: "chaque mois",
     empty: "La liste est vide pour l'instant. Ton nom peut être le premier.",
   },
   thanks: {
@@ -73,8 +80,31 @@ export const STORIES_COPY = {
     withAmount: "Ton soutien de {amount} est bien arrivé.",
     generic: "Si ton paiement est allé au bout, il apparaîtra dans le compteur dans quelques instants.",
     text: "Il part directement dans la fabrication du prochain épisode.",
+    withAmountMonthly: "Ton soutien de {amount} par mois est en place.",
+    textMonthly: "Tu reçois un e-mail avec le lien pour l'arrêter quand tu veux.",
+    manage: "Gérer mon soutien mensuel",
     back: "Revenir à la page",
   },
+  manage: {
+    title: "Ton soutien mensuel",
+    current: "Tu soutiens les histoires de {amount} par mois.",
+    next: "Prochain paiement le {date}.",
+    stop: "Arrêter mon soutien mensuel",
+    stopping: "Arrêt en cours…",
+    stopNote: "L'arrêt est immédiat : plus aucun paiement ne sera fait.",
+    stopped: "Ton soutien mensuel est arrêté. Plus aucun paiement ne sera fait. Merci pour tout ce que tu as donné.",
+    alreadyStopped: "Ce soutien mensuel est déjà arrêté. Plus aucun paiement ne sera fait.",
+    failed: "L'arrêt n'a pas fonctionné. Réessaie dans un instant, ou réponds à l'e-mail de confirmation.",
+    invalid: "Ce lien n'est pas valide. Demande-le à nouveau ci-dessous.",
+    askTitle: "Recevoir mon lien",
+    askLead: "Écris l'adresse e-mail utilisée pour le paiement. Si un soutien mensuel existe pour cette adresse, tu reçois le lien pour le gérer.",
+    askPlaceholder: "Ton adresse e-mail",
+    askCta: "Envoyer le lien",
+    askSending: "Envoi…",
+    askDone: "Si un soutien mensuel existe pour cette adresse, un e-mail vient de partir. Pense à regarder les indésirables.",
+    back: "Revenir à la page de soutien",
+  },
+  footerManage: "Gérer mon soutien mensuel",
   footer: "Histoires en pixel",
 } as const;
 
