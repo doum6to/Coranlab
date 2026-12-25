@@ -1,0 +1,117 @@
+{
+  "serie": "Quranlab Stories",
+  "compte": "quranlab.stories",
+  "description": "Des histoires vraies du Coran et des hadiths, racontées en pixel art autour du feu par Sami, Inès et Ammi Bachir.",
+  "personnages": [
+    {
+      "nom": "Sami",
+      "espece": "dromadaire",
+      "dossier": "personnages/sami"
+    },
+    {
+      "nom": "Inès",
+      "espece": "taupe",
+      "dossier": "personnages/ines"
+    },
+    {
+      "nom": "Ammi Bachir",
+      "espece": "tortue",
+      "dossier": "personnages/ammi-bachir"
+    }
+  ],
+  "episodes": [
+    {
+      "numero": 1,
+      "titre": "L'homme qui avait tué 99 personnes",
+      "resume": "Un homme a tué 99 personnes et se demande s'il peut encore être pardonné. Un moine lui répond que non, et il le tue aussi : ça fait cent. Un savant lui dit alors que rien ne l'empêche de revenir vers Allah, et l'envoie vers une terre où les gens L'adorent. Il se met en route, mais la mort le rattrape à la moitié du chemin. Quand on mesure la distance, il est plus proche de la bonne terre, d'un seul empan.",
+      "sources": [
+        "Sahih Muslim 2766",
+        "Sahih al-Bukhari 3470"
+      ],
+      "duree_secondes": 159.8,
+      "video": "episodes/01-homme-99.mp4",
+      "personnages": "personnages/01-homme-99",
+      "decors": [
+        "decors/00-feu-de-camp.png",
+        "decors/01-bibliotheque-du-savant.png",
+        "decors/01-cellule-du-moine.png",
+        "decors/01-ermitage.png",
+        "decors/01-les-deux-terres.png",
+        "decors/01-ruelle.png"
+      ]
+    },
+    {
+      "numero": 2,
+      "titre": "Les trois hommes dans la grotte",
+      "resume": "Trois hommes s'abritent de la pluie dans une grotte, et un rocher en bouche l'entrée. Chacun demande à Allah de les délivrer en citant une bonne action faite rien que pour Lui : l'un a veillé toute la nuit pour ses parents, l'autre a renoncé à une relation interdite, le dernier a rendu à un ouvrier bien plus que son salaire. À chaque invocation le passage s'agrandit, jusqu'à ce que la grotte s'ouvre.",
+      "sources": [
+        "Sahih al-Bukhari 5974",
+        "Sahih Muslim 2743"
+      ],
+      "duree_secondes": 178.9,
+      "video": "episodes/02-grotte.mp4",
+      "personnages": "personnages/02-grotte",
+      "decors": [
+        "decors/00-feu-de-camp.png",
+        "decors/02-grotte.png",
+        "decors/02-maison-des-parents.png",
+        "decors/02-montagne-orage.png",
+        "decors/02-salon.png",
+        "decors/02-vallee.png"
+      ]
+    },
+    {
+      "numero": 3,
+      "titre": "L'homme et le chien assoiffé",
+      "resume": "Un homme assoiffé descend dans un puits pour boire. En remontant, il voit un chien qui lèche la terre humide tant il a soif. Il redescend, remplit sa chaussure d'eau, la remonte entre ses dents et donne à boire au chien. Allah l'en remercie et lui pardonne.",
+      "sources": [
+        "Sahih al-Bukhari 2363",
+        "Sahih Muslim 2244"
+      ],
+      "duree_secondes": 113.5,
+      "video": "episodes/03-chien.mp4",
+      "personnages": "personnages/03-chien",
+      "decors": [
+        "decors/00-feu-de-camp.png",
+        "decors/03-desert-au-puits.png",
+        "decors/03-fond-du-puits.png"
+      ]
+    },
+    {
+      "numero": 4,
+      "titre": "La jarre d'or",
+      "resume": "Un homme achète un terrain et y découvre une jarre pleine d'or. Il veut la rendre au vendeur, qui refuse : il a vendu la terre avec tout ce qu'elle contient. Aucun des deux ne veut garder l'or, alors ils demandent à quelqu'un de trancher. Sa réponse : mariez le fils de l'un à la fille de l'autre, dépensez cet or pour eux et donnez-en une part aux pauvres.",
+      "sources": [
+        "Sahih al-Bukhari 3472",
+        "Sahih Muslim 1721"
+      ],
+      "duree_secondes": 109.6,
+      "video": "episodes/04-jarre.mp4",
+      "personnages": "personnages/04-jarre",
+      "decors": [
+        "decors/00-feu-de-camp.png",
+        "decors/04-cour.png",
+        "decors/04-ruelle-des-noces.png",
+        "decors/04-terrain.png"
+      ]
+    },
+    {
+      "numero": 5,
+      "titre": "Les gens du jardin",
+      "resume": "Des hommes jurent de cueillir les fruits de leur jardin dès le matin, sans dire « si Allah le veut » et sans rien laisser aux pauvres. Pendant la nuit, un malheur envoyé par Allah passe sur le jardin. Au matin, il ne reste plus rien. Ils reconnaissent leur injustice et se tournent vers leur Seigneur.",
+      "sources": [
+        "Coran 68:17-33"
+      ],
+      "duree_secondes": 134.3,
+      "video": "episodes/05-jardin.mp4",
+      "personnages": "personnages/05-jardin",
+      "decors": [
+        "decors/00-feu-de-camp.png",
+        "decors/05-chemin.png",
+        "decors/05-jardin-detruit.png",
+        "decors/05-jardin.png",
+        "decors/05-maison-a-l-aube.png"
+      ]
+    }
+  ]
+}
