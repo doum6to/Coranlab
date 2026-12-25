@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import { CAMP_BG, CAMP_MAX_H, CAMP_MIN_H, CAMP_SHEET, CAMP_W, makeCampPainter } from "./camp";
 import { PixelCanvas } from "./pixel-canvas";
 import { TRIO_SIZE, TRIO_SRC, makeTrioPainter } from "./trio";
-import { paintBurst, paintDesertNight, paintFrames, paintGrid, paintScript, paintTimeline, paintWave } from "./scenes";
+import { paintBurst, paintDialogue, paintFrames, paintGrid, paintScript, paintTimeline } from "./scenes";
 
-const TRIO_LABEL = "Les trois personnages des histoires, en pixel art sous un ciel étoilé : la taupe aux lunettes rondes et au foulard rose, la vieille tortue à la barbe blanche et le chameau à la tunique rayée.";
+const TRIO_LABEL = "Les trois personnages des histoires sous un ciel étoilé : Inès la taupe, avec ses lunettes rondes et son foulard rose, Ammi Bachir la tortue, avec sa barbe blanche, et Sami le dromadaire, avec sa tunique rayée.";
 
 /**
  * The three main characters at the top of the support page. The picture is shown at once as a
@@ -31,16 +32,28 @@ export function TrioScene({ className }: { className?: string }) {
   );
 }
 
-/** The night desert that closes the page. */
-export function DesertScene({ className }: { className?: string }) {
-  return <PixelCanvas paint={paintDesertNight} height={120} minWidth={150} maxWidth={460} fps={12} still={3} className={className} label="Un désert la nuit, dessiné en pixel art : une maison à la porte éclairée, un puits, un palmier, une grotte au loin et une lanterne au premier plan." />;
+/** The campfire where the three of them tell the stories: see camp.ts. */
+export function CampScene({ className }: { className?: string }) {
+  const [bg, setBg] = useState<HTMLImageElement | null>(null);
+  const [sheet, setSheet] = useState<HTMLImageElement | null>(null);
+  useEffect(() => {
+    const load = (src: string, done: (el: HTMLImageElement) => void) => {
+      const el = new Image();
+      el.onload = () => done(el);
+      el.src = src;
+    };
+    load(CAMP_BG, setBg);
+    load(CAMP_SHEET, setSheet);
+  }, []);
+  const paint = useMemo(() => makeCampPainter(bg, sheet), [bg, sheet]);
+  return <PixelCanvas paint={paint} height={CAMP_MIN_H} minWidth={CAMP_W} maxWidth={CAMP_W} maxHeight={CAMP_MAX_H} fps={12} still={1} className={className} label="Au coucher du soleil, Sami, Inès et Ammi Bachir discutent assis autour d'un feu de camp." />;
 }
 
 const WORKSHOP = [
   { paint: paintScript, label: "Des lignes s'écrivent sur une page." },
   { paint: paintGrid, label: "Une petite maison se construit carré par carré sur une grille." },
   { paint: paintFrames, label: "Trois dessins d'une flamme défilent l'un après l'autre." },
-  { paint: paintWave, label: "Un micro et l'onde sonore qu'il enregistre." },
+  { paint: paintDialogue, label: "Une réplique s'écrit lettre par lettre dans sa boîte de dialogue, avec le son qui l'accompagne." },
   { paint: paintTimeline, label: "Une table de montage dont la tête de lecture avance." },
 ] as const;
 

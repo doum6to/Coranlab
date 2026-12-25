@@ -3,8 +3,8 @@
  * look. Everything a non-developer may want to change is here: name, goal, amounts and texts.
  */
 export const STORIES = {
-  /** Working name, shown in the header and on the payment page. */
-  name: "Histoires en pixel",
+  /** Name of the series, shown in the header, on the payment page and in the e-mails. */
+  name: "Quranlab Stories",
   base: "/histoires",
   currency: "EUR" as const,
   /** Goal of the bar, in cents. Set to null to hide the goal and show only the amount raised. */
@@ -23,7 +23,7 @@ export const STORIES_COPY = {
   hero: {
     eyebrow: "Soutenir les histoires",
     title: ["Aide le prochain épisode", "à\u00a0voir le\u00a0jour."],
-    lead: "Des histoires racontées en pixel art, un épisode après l'autre. Chacun demande des heures d'écriture, de dessin, de voix et de montage.",
+    lead: "Sami, Inès et Ammi Bachir racontent des histoires vraies du Coran et des hadiths, en pixel art. Chaque épisode demande des heures d'écriture, de dessin et de montage.",
     cta: "Soutenir",
   },
   goal: {
@@ -34,7 +34,7 @@ export const STORIES_COPY = {
     supportersMany: "personnes soutiennent les histoires",
     empty: "Personne encore. La première pierre peut être la tienne.",
     points: [
-      { title: "Tout va dans les épisodes", text: "Ce que tu donnes paie le temps de fabrication, les voix et les outils. Rien d'autre." },
+      { title: "Tout va dans les épisodes", text: "Ce que tu donnes paie le temps de fabrication et les outils. Rien d'autre." },
       { title: "Une fois ou chaque mois", text: "Tu choisis le montant et le rythme. Le soutien mensuel s'arrête quand tu veux, sans donner de raison." },
     ],
   },
@@ -55,6 +55,17 @@ export const STORIES_COPY = {
     invalidMonthly: "Pour un soutien mensuel, choisis un montant entre {min} € et {max} €.",
     error: "Le paiement n'a pas pu s'ouvrir. Réessaie dans un instant.",
   },
+  episodes: {
+    title: "Les épisodes déjà faits",
+    lead: "Choisis une histoire pour lire son résumé.",
+    label: "Épisode",
+    sources: "Source",
+    sourcesMany: "Sources",
+  },
+  camp: {
+    title: "Autour du feu",
+    lead: "Chaque histoire commence ici, au coucher du soleil.",
+  },
   workshop: {
     title: "L'atelier",
     lead: "Comment un épisode se fabrique, étape par étape.",
@@ -62,7 +73,7 @@ export const STORIES_COPY = {
       { title: "Sources et script", text: "L'histoire est vérifiée, puis écrite scène par scène." },
       { title: "Décors en pixel", text: "Chaque lieu est posé sur une petite grille, un carré à la fois." },
       { title: "Animation", text: "Les images s'enchaînent pour donner vie à la scène." },
-      { title: "Voix et son", text: "La narration est enregistrée, puis calée sur l'image." },
+      { title: "Dialogues et sons", text: "Les répliques s'écrivent à l'écran, avec l'ambiance et les bruitages." },
       { title: "Montage", text: "Tout est assemblé, relu, corrigé, puis publié." },
     ],
     outro: "Un épisode, c'est beaucoup d'heures et pas mal d'essais ratés. Ton soutien fait arriver le suivant.",
@@ -105,7 +116,7 @@ export const STORIES_COPY = {
     back: "Revenir à la page de soutien",
   },
   footerManage: "Gérer mon soutien mensuel",
-  footer: "Histoires en pixel",
+  footer: "Quranlab Stories",
 } as const;
 
 /** The palette of the site: a desert at night. Used by the page and by the drawn scenes. */

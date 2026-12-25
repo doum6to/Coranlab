@@ -4,6 +4,7 @@ import { VT323 } from "next/font/google";
 
 import { LANTERN, PixelIcon } from "@/components/stories/pixel-icon";
 import { STORIES, STORIES_COPY } from "@/lib/stories/config";
+import { SERIES } from "@/lib/stories/episodes";
 
 import "./stories.css";
 
@@ -24,7 +25,7 @@ const pixel = VT323({
  */
 export const metadata: Metadata = {
   title: { default: STORIES.name, template: `%s · ${STORIES.name}` },
-  description: "Des histoires racontées en pixel art.",
+  description: SERIES.description,
   applicationName: STORIES.name,
   robots: { index: false, follow: false },
   appleWebApp: { capable: false, title: STORIES.name },

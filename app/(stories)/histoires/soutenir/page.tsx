@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
+import { Episodes } from "@/components/stories/episodes";
 import { COIN, HEART, PixelIcon, REEL } from "@/components/stories/pixel-icon";
-import { DesertScene, TrioScene, WorkshopScene } from "@/components/stories/scene-views";
+import { CampScene, TrioScene, WorkshopScene } from "@/components/stories/scene-views";
 import { SupportForm } from "@/components/stories/support-form";
 import { Supporters, type BoardRow } from "@/components/stories/supporters";
 import { STORIES, STORIES_COPY, euros } from "@/lib/stories/config";
+import { SERIES } from "@/lib/stories/episodes";
 import { getSupportState, type Supporter } from "@/lib/stories/donations";
 
 // The figures come from the database at each visit.
@@ -98,6 +100,30 @@ export default async function SupportPage() {
         </aside>
       </div>
 
+      {/* The finished episodes. Posters are frames of the episodes themselves. */}
+      <section className="mt-16 lg:mt-24" aria-labelledby="st-episodes">
+        <h2 id="st-episodes" className="st-px text-[2.5rem] sm:text-[2.75rem]">{T.episodes.title}</h2>
+        <p className="mt-2 text-[1.0625rem] text-[var(--st-muted)]">{T.episodes.lead}</p>
+        <Episodes />
+      </section>
+
+      {/* The three narrators around their fire: the author's drawings, brought to life by code (components/stories/camp.ts). */}
+      <section className="st-card mt-16 overflow-hidden md:flex md:items-stretch lg:mt-24" aria-labelledby="st-camp">
+        <CampScene className="aspect-[180/168] w-full shrink-0 md:w-[54%]" />
+        <div className="flex min-w-0 flex-1 flex-col justify-center px-6 py-8 sm:px-8 lg:px-12">
+          <h2 id="st-camp" className="st-px text-[2.5rem] sm:text-[2.75rem]">{T.camp.title}</h2>
+          <p className="mt-3 max-w-[36ch] text-[1.0625rem] leading-relaxed text-[#DCD3EE]">{T.camp.lead}</p>
+          <ul className="mt-7 grid gap-4">
+            {SERIES.narrators.map((n) => (
+              <li key={n.name} className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                <span className="st-tag st-px" style={{ background: n.color }}>{n.name}</span>
+                <span className="text-[1.0625rem] text-[var(--st-muted)]">{n.kind}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
       {/* The workshop: five small scenes, each drawn and animated by code. */}
       <section className="mt-16 lg:mt-24" aria-labelledby="st-workshop">
         <h2 id="st-workshop" className="st-px text-[2.5rem] sm:text-[2.75rem]">{T.workshop.title}</h2>
@@ -121,9 +147,6 @@ export default async function SupportPage() {
         <h2 id="st-board" className="st-px text-[2.5rem] sm:text-[2.75rem]">{T.board.title}</h2>
         <Supporters recent={state.recent.map(row)} top={state.top.map(row)} />
       </section>
-
-      {/* The page ends on the desert of the stories, drawn and animated by code (components/stories/scenes.ts). */}
-      <DesertScene className="st-card mt-16 aspect-[2/1] w-full overflow-hidden sm:aspect-[3/1] lg:mt-24 lg:aspect-[7/2]" />
     </main>
   );
 }
