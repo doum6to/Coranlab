@@ -1,9 +1,10 @@
 /**
- * Where each pose of the author's characters sits in public/stories/cast.png (one drawn pixel
+ * Where each pose of the author's characters sits in public/stories/cast-v2.png (one drawn pixel
  * per pixel): x, y, width, height, then the offset of the drawing in its own frame. The offsets
  * of the seated poses are set so that the rock never moves when a character changes pose.
+ * Pictures are cached for a year by browsers: when the sheet changes, give it a new name.
  */
-export const CAST_SRC = "/stories/cast.png";
+export const CAST_SRC = "/stories/cast-v2.png";
 export const CAST_SIZE = { width: 640, height: 258 } as const;
 
 export const ATLAS = {
