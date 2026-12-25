@@ -22,8 +22,8 @@ export default async function ManagePage({ searchParams }: { searchParams?: { s?
 
   return (
     <main className="mx-auto max-w-[640px] px-5 pb-16 pt-10 sm:px-8 lg:pt-16">
-      <section className="st-card px-6 py-10 sm:px-10">
-        <h1 className="st-px text-[2.5rem] sm:text-[2.75rem]">{T.title}</h1>
+      <section className="st-paper px-6 py-10 sm:px-10">
+        <h1 className="st-px text-[2.75rem] sm:text-[3.25rem]">{T.title}</h1>
         {support ? (
           support.active ? (
             <>
@@ -36,13 +36,13 @@ export default async function ManagePage({ searchParams }: { searchParams?: { s?
           )
         ) : (
           <>
-            {hasLink && <p className="mt-5 text-[1rem] font-semibold text-[#FF9C8A]" role="alert">{T.invalid}</p>}
-            <p className="mt-5 text-[1.0625rem] leading-relaxed text-[#DCD3EE]">{T.askLead}</p>
+            {hasLink && <p className="mt-5 text-[1rem] font-semibold text-[#A32B40]" role="alert">{T.invalid}</p>}
+            <p className="mt-5 text-[1.0625rem] leading-relaxed">{T.askLead}</p>
             <RequestLink />
           </>
         )}
-        <p className="mt-8 border-t-4 border-[#262052] pt-6 text-[0.9375rem]">
-          <Link href={`${STORIES.base}/soutenir`} className="inline-flex min-h-[44px] items-center text-[var(--st-muted)] underline decoration-[#3A3272] decoration-2 underline-offset-4 hover:text-[var(--st-cream)]">{T.back}</Link>
+        <p className="mt-8 border-t-4 border-[var(--st-paper-edge)] pt-6 text-[0.9375rem]">
+          <Link href={`${STORIES.base}/soutenir`} className="st-link inline-flex min-h-[44px] items-center">{T.back}</Link>
         </p>
       </section>
     </main>

@@ -12,7 +12,7 @@ export function PixelIcon({ rows, colors, size = 32, className, title }: { rows:
   );
 }
 
-const WARM = { k: "#0B0719", a: "#F5A742", l: "#FFD487", w: "#FFF3CF", d: "#B86A1E", c: "#F6ECD6", m: "#A9A3CC", g: "#56D3A8", G: "#1F7F6B", r: "#D9647F" };
+const WARM = { k: "#0B0719", a: "#F5A742", l: "#FFD487", w: "#FFF3CF", d: "#B86A1E", c: "#F6ECD6", m: "#75564F" };
 
 /** The lantern that serves as the logo. */
 export const LANTERN = { colors: WARM, rows: [
@@ -27,40 +27,6 @@ export const LANTERN = { colors: WARM, rows: [
   "..c.aa.c..",
   "..cccccc..",
   ".cccccccc.",
-] } as const;
-
-export const HEART = { colors: WARM, rows: [
-  ".rr..rr.",
-  "rrrrrrrr",
-  "rrrrrrrr",
-  "rrrrrrrr",
-  ".rrrrrr.",
-  "..rrrr..",
-  "...rr...",
-] } as const;
-
-export const REEL = { colors: WARM, rows: [
-  "aaaaaaaaaa",
-  "a.a.a.a.aa",
-  "aaaaaaaaaa",
-  "d........d",
-  "d..l.....d",
-  "d..ll....d",
-  "d..lll...d",
-  "d..ll....d",
-  "d..l.....d",
-  "dddddddddd",
-] } as const;
-
-export const COIN = { colors: WARM, rows: [
-  "..aaaa..",
-  ".alllla.",
-  "alldllda",
-  "alldllda",
-  "alldllda",
-  "alldllda",
-  ".alllla.",
-  "..aaaa..",
 ] } as const;
 
 export const LOCK = { colors: WARM, rows: [

@@ -15,7 +15,7 @@ export function Supporters({ recent, top }: { recent: BoardRow[]; top: BoardRow[
   if (recent.length === 0) return <p className="mt-4 text-[1rem] text-[var(--st-muted)]">{T.empty}</p>;
   return (
     <div>
-      <div className="mt-5 inline-flex gap-1 bg-[var(--st-surface)] p-1" role="tablist" aria-label={T.title}>
+      <div className="mt-5 inline-flex gap-1 bg-[#1F1E47] p-1" role="tablist" aria-label={T.title}>
         {(["recent", "top"] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className="st-tab st-px">{k === "recent" ? T.recent : T.top}</button>
         ))}

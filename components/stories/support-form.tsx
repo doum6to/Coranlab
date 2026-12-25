@@ -6,6 +6,7 @@ import { createSupportCheckout } from "@/actions/stories-support";
 import { STORIES, STORIES_COPY, euros } from "@/lib/stories/config";
 
 import { LOCK, PixelIcon } from "./pixel-icon";
+import { SamiReacts } from "./scene-views";
 
 const T = STORIES_COPY.form;
 
@@ -44,7 +45,11 @@ export function SupportForm() {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-3" role="group" aria-label={T.eyebrow}>
+      <div className="flex items-end justify-between gap-2">
+        <h2 id="st-form" className="st-px pb-7 text-[2.25rem]">{T.title}</h2>
+        <SamiReacts amount={valid ? amount : 0} className="-mr-3 -mt-4" />
+      </div>
+      <div className="relative grid grid-cols-3 gap-4" role="group" aria-label={T.title}>
         {STORIES.amounts.map((a) => (
           <button key={a} type="button" aria-pressed={preset === a} onClick={() => { setPreset(a); setCustom(""); setError(null); }} className="st-tile st-px">
             {a}&nbsp;€
@@ -52,7 +57,7 @@ export function SupportForm() {
         ))}
       </div>
 
-      <label className={`st-field mt-4 ${preset === null && custom ? "st-field-on" : ""}`}>
+      <label className={`st-field mt-5 ${preset === null && custom ? "st-field-on" : ""}`}>
         <span className="sr-only">{T.custom}</span>
         <input inputMode="decimal" value={custom} placeholder={T.custom} autoComplete="off" enterKeyHint="done"
           onChange={(e) => { setCustom(e.target.value.replace(/[^\d.,]/g, "").slice(0, 8)); setPreset(null); setError(null); }}
@@ -75,10 +80,10 @@ export function SupportForm() {
       <button type="button" onClick={() => pay(false)} disabled={busy !== null} className="st-btn mt-6 w-full">
         {busy === "once" ? T.paying : valid ? `${T.pay} ${label}` : STORIES_COPY.hero.cta}
       </button>
-      <button type="button" onClick={() => pay(true)} disabled={busy !== null} className="st-btn st-btn-ghost mt-4 w-full">
+      <button type="button" onClick={() => pay(true)} disabled={busy !== null} className="st-btn st-btn-dark mt-5 w-full">
         {busy === "monthly" ? T.paying : valid ? `${T.pay} ${label} ${T.perMonth}` : T.monthlyFallback}
       </button>
-      {error && <p className="mt-3 text-[0.875rem] font-semibold text-[#FF9C8A]" role="alert">{error}</p>}
+      {error && <p className="mt-3 text-[0.875rem] font-semibold text-[#A32B40]" role="alert">{error}</p>}
 
       <p className="mt-5 flex items-start gap-2 text-[0.8125rem] leading-relaxed text-[var(--st-muted)]">
         <PixelIcon {...LOCK} size={14} className="mt-[3px] shrink-0" />

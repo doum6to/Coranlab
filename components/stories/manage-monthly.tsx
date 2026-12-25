@@ -22,12 +22,12 @@ export function ManageMonthly({ subscriptionId, signature }: { subscriptionId: s
     }
   };
 
-  if (state === "done") return <p className="mt-6 text-[1.0625rem] leading-relaxed text-[var(--st-oasis)]" role="status">{T.stopped}</p>;
+  if (state === "done") return <p className="mt-6 text-[1.0625rem] leading-relaxed font-semibold text-[#2B6B34]" role="status">{T.stopped}</p>;
   return (
     <div className="mt-7">
-      <button type="button" onClick={stop} disabled={state === "busy"} className="st-btn st-btn-ghost w-full sm:w-auto">{state === "busy" ? T.stopping : T.stop}</button>
+      <button type="button" onClick={stop} disabled={state === "busy"} className="st-btn st-btn-dark w-full sm:w-auto">{state === "busy" ? T.stopping : T.stop}</button>
       <p className="mt-3 text-[0.875rem] text-[var(--st-muted)]">{T.stopNote}</p>
-      {state === "failed" && <p className="mt-3 text-[0.875rem] font-semibold text-[#FF9C8A]" role="alert">{T.failed}</p>}
+      {state === "failed" && <p className="mt-3 text-[0.875rem] font-semibold text-[#A32B40]" role="alert">{T.failed}</p>}
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function RequestLink() {
     setState("done");
   };
 
-  if (state === "done") return <p className="mt-6 text-[1.0625rem] leading-relaxed text-[var(--st-oasis)]" role="status">{T.askDone}</p>;
+  if (state === "done") return <p className="mt-6 text-[1.0625rem] leading-relaxed font-semibold text-[#2B6B34]" role="status">{T.askDone}</p>;
   return (
     <form onSubmit={send} className="mt-6">
       <label className="st-field">

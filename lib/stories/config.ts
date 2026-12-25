@@ -21,7 +21,6 @@ export const STORIES = {
 export const STORIES_COPY = {
   nav: { support: "Soutenir" },
   hero: {
-    eyebrow: "Soutenir les histoires",
     title: ["Aide le prochain épisode", "à\u00a0voir le\u00a0jour."],
     lead: "Sami, Inès et Ammi Bachir racontent des histoires vraies du Coran et des hadiths, en pixel art. Chaque épisode demande des heures d'écriture, de dessin et de montage.",
     cta: "Soutenir",
@@ -39,8 +38,7 @@ export const STORIES_COPY = {
     ],
   },
   form: {
-    eyebrow: "Choisis ton soutien",
-    title: "Rends possible le prochain épisode",
+    title: "Choisis ton soutien",
     custom: "Autre montant",
     showName: "Afficher mon nom dans la liste des soutiens",
     namePlaceholder: "Ton prénom ou ton pseudo",
@@ -62,19 +60,32 @@ export const STORIES_COPY = {
     sources: "Source",
     sourcesMany: "Sources",
   },
+  /** The switch that plays or stills the scenes. */
+  motion: { play: "Lancer les animations", stop: "Couper les animations" },
+  /** What the three narrators say on the opening scene. Between asterisks: shown in gold. */
   camp: {
-    title: "Autour du feu",
-    lead: "Chaque histoire commence ici, au coucher du soleil.",
+    alt: "Au coucher du soleil, Sami le dromadaire, Inès la taupe et Ammi Bachir la tortue discutent autour d'un feu de camp.",
+    lines: [
+      { who: "ammi", text: "Approche, *le feu est encore chaud.*" },
+      { who: "sami", text: "On a encore *plein d'histoires* à te raconter !" },
+      { who: "ines", text: "Et derrière chacune, *des heures de travail.*" },
+      { who: "ammi", text: "Un petit coup de main, et *la suivante arrive.*" },
+    ],
   },
   workshop: {
     title: "L'atelier",
     lead: "Comment un épisode se fabrique, étape par étape.",
+    /** Two lines of episode 1, played in step 4. */
+    dialogue: [
+      { who: "sami", text: "99 *?!*" },
+      { who: "ammi", text: "Attends, *écoute la suite.*" },
+    ],
     steps: [
-      { title: "Sources et script", text: "L'histoire est vérifiée, puis écrite scène par scène." },
-      { title: "Décors en pixel", text: "Chaque lieu est posé sur une petite grille, un carré à la fois." },
-      { title: "Animation", text: "Les images s'enchaînent pour donner vie à la scène." },
-      { title: "Dialogues et sons", text: "Les répliques s'écrivent à l'écran, avec l'ambiance et les bruitages." },
-      { title: "Montage", text: "Tout est assemblé, relu, corrigé, puis publié." },
+      { title: "Sources et script", text: "L'histoire est vérifiée, puis écrite scène par scène.", alt: "Dans une bibliothèque, Inès écrit une page, Ammi Bachir questionne une ligne, elle la corrige et il approuve." },
+      { title: "Décors en pixel", text: "Chaque lieu est posé sur une petite grille, un carré à la fois.", alt: "Un jardin apparaît carré par carré pendant que Sami boit son thé, puis Sami sursaute en le voyant fini." },
+      { title: "Animation", text: "Les dessins s'enchaînent, et le personnage se met à courir.", alt: "Un homme décomposé dessin par dessin, puis qui court dans le désert suivi d'un chien." },
+      { title: "Dialogues et sons", text: "Les répliques s'écrivent à l'écran, avec l'ambiance et les bruitages.", alt: "Sami et Ammi Bachir se parlent près du feu, au-dessus d'une piste sonore." },
+      { title: "Montage", text: "Tout est assemblé, relu, corrigé, puis publié.", alt: "La nuit, Sami et Inès regardent les épisodes projetés sur un drap." },
     ],
     outro: "Un épisode, c'est beaucoup d'heures et pas mal d'essais ratés. Ton soutien fait arriver le suivant.",
   },
@@ -85,8 +96,10 @@ export const STORIES_COPY = {
     anonymous: "Anonyme",
     monthly: "chaque mois",
     empty: "La liste est vide pour l'instant. Ton nom peut être le premier.",
+    alt: "La nuit, un homme et son chien marchent sur un chemin de campagne.",
   },
   thanks: {
+    alt: "Inès, Ammi Bachir et Sami serrés les uns contre les autres sous un ciel étoilé.",
     title: "Merci.",
     withAmount: "Ton soutien de {amount} est bien arrivé.",
     generic: "Si ton paiement est allé au bout, il apparaîtra dans le compteur dans quelques instants.",
@@ -117,23 +130,6 @@ export const STORIES_COPY = {
   },
   footerManage: "Gérer mon soutien mensuel",
   footer: "Quranlab Stories",
-} as const;
-
-/** The palette of the site: a desert at night. Used by the page and by the drawn scenes. */
-export const PX = {
-  ink: "#0E0B22",
-  night: "#15113A",
-  surface: "#1B1740",
-  raised: "#262052",
-  line: "#3A3272",
-  cream: "#F6ECD6",
-  muted: "#A9A3CC",
-  amber: "#F5A742",
-  amberDark: "#B86A1E",
-  flame: "#FF7A3D",
-  oasis: "#56D3A8",
-  oasisDark: "#1F7F6B",
-  rose: "#D9647F",
 } as const;
 
 export const euros = (cents: number) =>

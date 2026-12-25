@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 
+import { useMotion } from "./motion";
+
 /** Draws one frame of a scene on a tiny canvas. `t` is the time in seconds. */
 export type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number, t: number) => void;
 
@@ -14,9 +16,9 @@ export type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number, t: n
  * to the box: every drawn pixel keeps the same size on screen, whatever the box measures.
  *
  * It runs at a low frame rate on purpose (pixel art moves in steps), stops while it is off
- * screen or the tab is hidden, and shows one still frame to people who asked for less motion.
+ * screen or the tab is hidden, and shows one still frame while motion is off (see motion.tsx).
  */
-export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxHeight, fps = 12, label, className, still = 2 }: {
+export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxHeight, grid: size, fps = 12, label, className, still = 2 }: {
   paint: Painter;
   /** Logical height, in drawn pixels. */
   height: number;
@@ -27,6 +29,8 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxH
    * logical height then follows the box, between `height` and this value.
    */
   maxHeight?: number;
+  /** Full control instead of the four values above: the grid for a box of this size on screen. */
+  grid?: (boxWidth: number, boxHeight: number) => readonly [number, number];
   fps?: number;
   /** What the scene shows, for screen readers. Empty when something else already says it. */
   label: string;
@@ -36,6 +40,7 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxH
 }) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const motion = useMotion();
 
   useEffect(() => {
     const el = box.current;
@@ -46,7 +51,7 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxH
     const grid = document.createElement("canvas");
     const gctx = grid.getContext("2d");
     if (!ctx || !gctx) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = !motion;
 
     let raf = 0;
     let visible = true;
@@ -56,13 +61,14 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxH
     const fit = () => {
       const r = el.getBoundingClientRect();
       if (r.height < 1 || r.width < 1) return;
-      const w = Math.max(minWidth, Math.min(maxWidth, Math.round((height * r.width) / r.height)));
-      const h = maxHeight ? Math.max(height, Math.min(maxHeight, Math.round((w * r.height) / r.width))) : height;
+      const chosen = size?.(r.width, r.height);
+      const w = chosen ? chosen[0] : Math.max(minWidth, Math.min(maxWidth, Math.round((height * r.width) / r.height)));
+      const h = chosen ? chosen[1] : maxHeight ? Math.max(height, Math.min(maxHeight, Math.round((w * r.height) / r.width))) : height;
       if (grid.width !== w || grid.height !== h) {
         grid.width = w;
         grid.height = h;
       }
-      const scale = Math.max(1, Math.min(Math.ceil((r.width * (window.devicePixelRatio || 1)) / w), Math.floor(2400 / w)));
+      const scale = Math.max(1, Math.min(Math.ceil((r.width * (window.devicePixelRatio || 1)) / w), Math.max(1, Math.floor(2600 / w))));
       if (cv.width !== w * scale || cv.height !== h * scale) {
         cv.width = w * scale;
         cv.height = h * scale;
@@ -111,7 +117,7 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxH
       io.disconnect();
       document.removeEventListener("visibilitychange", wake);
     };
-  }, [paint, height, minWidth, maxWidth, maxHeight, fps, still]);
+  }, [paint, height, minWidth, maxWidth, maxHeight, size, fps, still, motion]);
 
   return (
     <div ref={box} className={className} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
