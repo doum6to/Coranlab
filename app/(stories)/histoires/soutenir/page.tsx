@@ -27,7 +27,7 @@ const row = (s: Supporter): BoardRow => ({ name: s.name, amount: euros(s.amountC
 
 export default async function SupportPage() {
   const state = await getSupportState();
-  const { goal, reached, ratio } = goalFor(state.raisedCents);
+  const { goal, ratio } = goalFor(state.raisedCents);
   const lit = state.raisedCents > 0 ? Math.max(1, Math.floor(ratio * BLOCKS)) : 0;
   const percent = Math.floor(ratio * 100);
   const figure = euros(state.raisedCents).replace(/\s?€$/, "");
@@ -63,11 +63,6 @@ export default async function SupportPage() {
                 <i key={i} data-on={i < lit ? "" : undefined} data-next={i === lit ? "" : undefined} style={i < lit ? { animationDelay: `${300 + i * 45}ms` } : undefined} />
               ))}
             </div>
-            {reached !== null && (
-              <p className="mt-4 text-[1rem] font-bold text-[var(--st-gold)]">
-                {(reached < goal ? T.goal.reached : T.goal.allReached).replace("{done}", euros(reached)).replace("{goal}", euros(goal))}
-              </p>
-            )}
             <p className="mt-4 text-[1rem] text-[#EBD9CF]">
               {state.supporters === 0 ? T.goal.empty : `${state.supporters} ${state.supporters === 1 ? T.goal.supportersOne : T.goal.supportersMany}`}
             </p>

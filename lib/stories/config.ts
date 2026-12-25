@@ -9,7 +9,7 @@ export const STORIES = {
   currency: "EUR" as const,
   /**
    * Goals of the counter, in euros, smallest first. The counter never goes back to zero: once
-   * a goal is reached, the page aims at the next one by itself.
+   * a goal is reached, the page shows the next one, without announcing it.
    */
   goals: [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000],
   /** Preset amounts, in euros. */
@@ -32,9 +32,6 @@ export const STORIES_COPY = {
     title: "Le compteur du projet",
     raised: "récoltés",
     of: "sur",
-    /** Shown once a first goal is passed. */
-    reached: "Objectif de {done} atteint. On vise maintenant {goal}.",
-    allReached: "Objectif de {done} atteint. Merci à vous tous.",
     supportersOne: "personne soutient les histoires",
     supportersMany: "personnes soutiennent les histoires",
     empty: "Personne encore. La première pierre peut être la tienne.",
@@ -138,12 +135,11 @@ export const STORIES_COPY = {
   footer: "Quranlab Stories",
 } as const;
 
-/** The goal in progress for an amount raised, and the last one reached. Both in cents. */
-export function goalFor(raisedCents: number): { goal: number; reached: number | null; ratio: number } {
+/** The goal in progress for an amount raised, in cents, and how far along it is (0 to 1). */
+export function goalFor(raisedCents: number): { goal: number; ratio: number } {
   const cents = STORIES.goals.map((g) => g * 100);
   const goal = cents.find((g) => g > raisedCents) ?? cents[cents.length - 1];
-  const reached = cents.filter((g) => g <= raisedCents).pop() ?? null;
-  return { goal, reached, ratio: Math.max(0, Math.min(1, raisedCents / goal)) };
+  return { goal, ratio: Math.max(0, Math.min(1, raisedCents / goal)) };
 }
 
 export const euros = (cents: number) =>
