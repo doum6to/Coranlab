@@ -7,12 +7,12 @@ import { EPISODES } from "@/lib/stories/episodes";
 
 import { CAMP_BG, campGrid, makeCampPainter, makeDialoguePainter } from "./camp";
 import { ATLAS, CAST_SIZE, CAST_SRC, type Pose } from "./cast";
-import { MotionInvite, useMotion } from "./motion";
+import { useMotion } from "./motion";
 import { PixelCanvas } from "./pixel-canvas";
 import { SayBox, useTalk } from "./say";
 import { paintBurst } from "./scenes";
 import { TRIO_SIZE, TRIO_SRC, makeTrioPainter } from "./trio";
-import { SETS, makeGrid, makeJar, makeRun, makeScreening, makeScript, makeWalk } from "./workshop";
+import { SETS, makeGrid, makeJar, makeRun, makeScreening, makeScript, makeVigil } from "./workshop";
 
 /** Loads pictures for a scene. Each one is null until it has arrived. */
 function useImages(...srcs: string[]): (HTMLImageElement | null)[] {
@@ -44,7 +44,6 @@ export function CampHero({ children }: { children: React.ReactNode }) {
           <SayBox lines={lines} state={state} portrait />
         </div>
         {children}
-        <MotionInvite className="order-4 mb-3 self-center lg:absolute lg:bottom-8 lg:right-8 lg:mb-0" />
       </div>
     </section>
   );
@@ -97,16 +96,16 @@ export function WorkshopScene({ index, className }: { index: number; className?:
 }
 
 /** Same pixel size whatever the height of the section: the sky simply goes on above. */
-const walkGrid = (w: number, h: number) => {
+const vigilGrid = (w: number, h: number) => {
   const px = w >= 1024 ? 2.75 : w >= 640 ? 2.4 : 2;
   return [Math.round(w / px), Math.round(h / px)] as const;
 };
 
-/** The man and his dog on the road at night, at the very end of the page. */
-export function WalkScene({ className }: { className?: string }) {
+/** Ammi Bachir and the sleeping dog by the fire at night, at the very end of the page. */
+export function VigilScene({ className }: { className?: string }) {
   const [set, sheet] = useImages(SETS.path, CAST_SRC);
-  const paint = useMemo(() => makeWalk(set, sheet), [set, sheet]);
-  return <PixelCanvas paint={paint} height={170} grid={walkGrid} still={6} className={className} label={STORIES_COPY.board.alt} />;
+  const paint = useMemo(() => makeVigil(set, sheet), [set, sheet]);
+  return <PixelCanvas paint={paint} height={170} grid={vigilGrid} still={6} className={className} label={STORIES_COPY.board.alt} />;
 }
 
 /** The jar of the counter: empty at zero, then gold. */

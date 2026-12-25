@@ -183,8 +183,5 @@
 @keyframes st-blink { 0%, 100% { background: #45302C; } 50% { background: #7A5638; } }
 @keyframes st-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
 
-/* Motion off: by the switch of the header, or by the computer when nothing was chosen here. */
+/* Paused with the button of the header. */
 .st-root[data-motion="off"] *, .st-root[data-motion="off"] *::before { animation: none !important; transition: none !important; }
-@media (prefers-reduced-motion: reduce) {
-  .st-root:not([data-motion="on"]) *, .st-root:not([data-motion="on"]) *::before { animation: none !important; transition: none !important; }
-}

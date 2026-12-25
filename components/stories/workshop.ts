@@ -1,4 +1,4 @@
-import { ATLAS, bubble, noise, put, putBreathing, putFlipped, tile, type Pose } from "./cast";
+import { ATLAS, bubble, fire, glow, noise, put, putBreathing, tile, type Pose } from "./cast";
 import type { Painter } from "./pixel-canvas";
 
 /**
@@ -124,9 +124,12 @@ export function makeRun(set: Img, sheet: Img): Painter {
     const t = time % 10;
     const slow = t < 3.6;
     const run = Math.max(0, t - 3.6);
-    tile(c, set, Math.round(w / 2) - 90 - Math.round(run * 46), h - 172, w);
+    // The planted foot goes back 12 pixels from one drawing to the next: the ground does too,
+    // in the same step, so the foot never slides.
+    const step = Math.floor(run * 11);
+    tile(c, set, Math.round(w / 2) - 90 - step * 12, h - 172, w);
     const ground = h - 16;
-    const frame = slow ? Math.floor(t / 0.45) % 8 : Math.floor(run * 11) % 8;
+    const frame = slow ? Math.floor(t / 0.45) % 8 : step % 8;
     const x = Math.round(w / 2) - 24;
     const y = ground - 82;
     c.fillStyle = "rgba(90,34,30,0.35)";
@@ -144,9 +147,6 @@ export function makeRun(set: Img, sheet: Img): Painter {
         c.fillStyle = life < 0.5 ? "#FFD9A0" : "#E9A66F";
         c.fillRect(x + 6 - Math.round(life * 26), ground - 1 - Math.round(life * 6 + noise(i, 2) * 3), life < 0.5 ? 2 : 1, life < 0.5 ? 2 : 1);
       }
-      // The dog of episode 3 joins in.
-      const dog = `dog${Math.floor(run * 15) % 12}` as Pose;
-      putFlipped(c, sheet, dog, Math.min(x - 62, -80 + (run - 0.8) * 60), ground + 2 - ATLAS[dog][3]);
     }
     put(c, sheet, `run${frame}` as Pose, x - 22, y);
 
@@ -231,28 +231,60 @@ export function makeScreening(bg: Img, sheet: Img, posters: Img[]): Painter {
   };
 }
 
-/** The end of the page: the man of episode 3 and his dog walk home in the night. */
-export function makeWalk(set: Img, sheet: Img): Painter {
+/**
+ * The end of the page: night, the fire is still going. Ammi Bachir keeps watch, the dog of
+ * episode 3 sleeps next to him. Nobody walks: only breathing, an ear, flames and fireflies.
+ */
+export function makeVigil(set: Img, sheet: Img): Painter {
   return (c, w, h, time) => {
     c.fillStyle = "#2E2D5F";
     c.fillRect(0, 0, w, h);
     if (!set || !sheet) return;
-    tile(c, set, Math.round(w / 2) - 90, h - 312, w);
-    const ground = h - 312 + 266;
-    const x = ((time * 13 + w * 0.34) % (w + 190)) - 130;
-    const man = `man${Math.floor(time * 7) % 6}` as Pose;
-    const dog = `dog${Math.floor(time * 11) % 12}` as Pose;
-    c.fillStyle = "rgba(20,14,40,0.4)";
-    c.fillRect(Math.round(x) + 4, ground - 1, 58, 2);
-    c.fillRect(Math.round(x) + 86, ground - 1, 32, 2);
-    putFlipped(c, sheet, dog, x, ground - ATLAS[dog][3] + (ATLAS[dog][5] + ATLAS[dog][3] - 101));
-    put(c, sheet, man, x + 38, ground - 99);
+    const top = h - 312;
+    tile(c, set, Math.round(w / 2) - 90, top, w);
+    c.fillStyle = "rgba(16,12,48,0.34)";
+    c.fillRect(0, 0, w, h);
+
+    // The two of them fill a phone; on a wide screen they sit right of the middle.
+    const x = Math.round(w < 260 ? w / 2 + 10 : w * 0.6);
+    const y = top + 270;
+    glow(c, x, y, time);
+
+    // The dog, facing the fire. Its back rises and falls; sometimes an ear goes up.
+    const nap = time % 9;
+    const dog: Pose = (nap > 5.2 && nap < 5.6) || (nap > 5.9 && nap < 6.7) ? "dogEar" : "dogSleep";
+    const [sx, sy, dw, dh] = ATLAS[dog];
+    const dy = y + 6 - dh;
+    const back = dh - 15;
+    const out = time % 3.6 > 1.9 ? 1 : 0;
+    c.fillStyle = "rgba(12,8,28,0.45)";
+    c.fillRect(x - 100, y + 4, 66, 3);
+    c.save();
+    c.translate(x - 32, dy);
+    c.scale(-1, 1);
+    c.drawImage(sheet, sx, sy + back, dw, 15, 0, back, dw, 15);
+    c.drawImage(sheet, sx, sy, dw, back, 0, out, dw, back);
+    c.restore();
+
+    const ax = x - 23 + ATLAS.ammiSit[4];
+    const ay = y - 116 + ATLAS.ammiSit[5];
+    putBreathing(c, sheet, "ammiSit", ax, ay, 34, time % 4.4 > 2.4);
+    // His lantern.
+    const flame = noise(Math.floor(time * 5), 21);
+    c.fillStyle = `rgba(255,196,96,${(0.1 + flame * 0.05).toFixed(3)})`;
+    for (let r = -8; r <= 8; r++) {
+      const half = Math.round(Math.sqrt(81 - r * r));
+      c.fillRect(ax + 60 - half, ay + 61 + r, half * 2, 1);
+    }
+    put(c, sheet, "pit", x - 49, y - 93);
+    fire(c, x, y, time);
+
     // Fireflies in the bushes.
     for (let i = 0; i < Math.round(w / 34); i++) {
-      const phase = (time * 0.5 + noise(i, 9) * 4) % 4;
+      const phase = (time * 0.4 + noise(i, 9) * 4) % 4;
       if (phase > 1.6) continue;
       c.fillStyle = phase < 0.3 || phase > 1.3 ? "rgba(255,226,120,0.4)" : "#FFE278";
-      c.fillRect(Math.round(noise(i, 4) * w + Math.sin(time * 0.8 + i) * 5), Math.round(h - 26 - noise(i, 5) * 60 + Math.cos(time * 0.6 + i) * 4), 1, 1);
+      c.fillRect(Math.round(noise(i, 4) * w + Math.sin(time * 0.8 + i) * 5), Math.round(h - 14 - noise(i, 5) * 26 + Math.cos(time * 0.6 + i) * 4), 1, 1);
     }
   };
 }

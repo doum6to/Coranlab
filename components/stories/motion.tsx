@@ -5,34 +5,28 @@ import { useEffect, useSyncExternalStore } from "react";
 import { STORIES_COPY } from "@/lib/stories/config";
 
 /**
- * Whether the scenes of the site play. The visitor's own choice comes first and is remembered;
- * without one, the site follows the computer. On Windows, "Animation effects" turned off reaches
- * every browser as "less motion": the scenes then start still, and a button offers to play them.
+ * Whether the scenes of the site play. They always start by themselves, whatever the computer
+ * asks for (the author's choice: Windows with "Animation effects" off made the site look
+ * frozen). The pause button of the header stills them, and that choice is remembered.
  */
 const KEY = "st-motion";
 const listeners = new Set<() => void>();
-let choice: boolean | null | undefined;
+let choice: boolean | undefined;
 
 function read(): boolean {
   if (choice === undefined) {
     try {
-      const saved = window.localStorage.getItem(KEY);
-      choice = saved === "on" ? true : saved === "off" ? false : null;
+      choice = window.localStorage.getItem(KEY) !== "off";
     } catch {
-      choice = null;
+      choice = true;
     }
   }
-  return choice ?? !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return choice;
 }
 
 function subscribe(fn: () => void) {
-  const query = window.matchMedia("(prefers-reduced-motion: reduce)");
   listeners.add(fn);
-  query.addEventListener("change", fn);
-  return () => {
-    listeners.delete(fn);
-    query.removeEventListener("change", fn);
-  };
+  return () => { listeners.delete(fn); };
 }
 
 function set(on: boolean) {
@@ -62,11 +56,4 @@ export function MotionToggle() {
       </svg>
     </button>
   );
-}
-
-/** Shown on the opening scene only while it stands still. */
-export function MotionInvite({ className }: { className?: string }) {
-  const on = useMotion();
-  if (on) return null;
-  return <button type="button" onClick={() => set(true)} className={`st-btn st-btn-dark ${className ?? ""}`}>{T.play}</button>;
 }

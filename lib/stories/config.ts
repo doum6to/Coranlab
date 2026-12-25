@@ -26,7 +26,7 @@ export const STORIES_COPY = {
     cta: "Soutenir",
   },
   goal: {
-    title: "Le compteur du prochain épisode",
+    title: "Le compteur du projet",
     raised: "récoltés",
     of: "sur",
     supportersOne: "personne soutient les histoires",
@@ -60,7 +60,7 @@ export const STORIES_COPY = {
     sources: "Source",
     sourcesMany: "Sources",
   },
-  /** The switch that plays or stills the scenes. */
+  /** The small pause button of the header. */
   motion: { play: "Lancer les animations", stop: "Couper les animations" },
   /** What the three narrators say on the opening scene. Between asterisks: shown in gold. */
   camp: {
@@ -83,7 +83,7 @@ export const STORIES_COPY = {
     steps: [
       { title: "Sources et script", text: "L'histoire est vérifiée, puis écrite scène par scène.", alt: "Dans une bibliothèque, Inès écrit une page, Ammi Bachir questionne une ligne, elle la corrige et il approuve." },
       { title: "Décors en pixel", text: "Chaque lieu est posé sur une petite grille, un carré à la fois.", alt: "Un jardin apparaît carré par carré pendant que Sami boit son thé, puis Sami sursaute en le voyant fini." },
-      { title: "Animation", text: "Les dessins s'enchaînent, et le personnage se met à courir.", alt: "Un homme décomposé dessin par dessin, puis qui court dans le désert suivi d'un chien." },
+      { title: "Animation", text: "Les dessins s'enchaînent, et le personnage se met à courir.", alt: "Un homme décomposé dessin par dessin, puis qui court dans le désert." },
       { title: "Dialogues et sons", text: "Les répliques s'écrivent à l'écran, avec l'ambiance et les bruitages.", alt: "Sami et Ammi Bachir se parlent près du feu, au-dessus d'une piste sonore." },
       { title: "Montage", text: "Tout est assemblé, relu, corrigé, puis publié.", alt: "La nuit, Sami et Inès regardent les épisodes projetés sur un drap." },
     ],
@@ -96,7 +96,7 @@ export const STORIES_COPY = {
     anonymous: "Anonyme",
     monthly: "chaque mois",
     empty: "La liste est vide pour l'instant. Ton nom peut être le premier.",
-    alt: "La nuit, un homme et son chien marchent sur un chemin de campagne.",
+    alt: "La nuit, Ammi Bachir veille près du feu pendant que le chien dort à côté de lui.",
   },
   thanks: {
     alt: "Inès, Ammi Bachir et Sami serrés les uns contre les autres sous un ciel étoilé.",

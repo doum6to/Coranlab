@@ -4,7 +4,7 @@
  * of the seated poses are set so that the rock never moves when a character changes pose.
  */
 export const CAST_SRC = "/stories/cast.png";
-export const CAST_SIZE = { width: 640, height: 372 } as const;
+export const CAST_SIZE = { width: 640, height: 258 } as const;
 
 export const ATLAS = {
   samiSit: [451, 0, 66, 89, 38, 33],
@@ -24,34 +24,18 @@ export const ATLAS = {
   samiStand: [0, 0, 56, 111, 0, 0],
   inesStand: [138, 0, 43, 93, 0, 0],
   ammiStand: [319, 0, 65, 91, 0, 0],
-  jar: [148, 328, 27, 31, 22, 65],
-  pit: [176, 328, 47, 25, 26, 81],
-  run0: [320, 202, 46, 55, 22, 27],
-  run1: [451, 202, 34, 51, 24, 31],
-  run2: [241, 202, 35, 56, 24, 26],
-  run3: [277, 202, 42, 56, 21, 26],
-  run4: [367, 202, 46, 55, 22, 27],
-  run5: [414, 202, 36, 52, 24, 30],
-  run6: [165, 202, 32, 57, 24, 25],
-  run7: [198, 202, 42, 57, 21, 25],
-  dog0: [486, 202, 73, 48, 28, 52],
-  dog1: [74, 279, 73, 47, 28, 54],
-  dog2: [296, 279, 73, 46, 28, 55],
-  dog3: [370, 279, 73, 46, 28, 55],
-  dog4: [560, 202, 73, 48, 28, 53],
-  dog5: [148, 279, 73, 47, 28, 52],
-  dog6: [222, 279, 73, 47, 28, 52],
-  dog7: [518, 279, 73, 45, 28, 54],
-  dog8: [0, 328, 73, 44, 28, 55],
-  dog9: [74, 328, 73, 44, 28, 55],
-  dog10: [444, 279, 73, 46, 28, 53],
-  dog11: [0, 279, 73, 48, 28, 52],
-  man0: [37, 202, 42, 75, 42, 24],
-  man1: [544, 112, 38, 76, 42, 23],
-  man2: [583, 112, 35, 76, 43, 23],
-  man3: [80, 202, 47, 74, 39, 25],
-  man4: [128, 202, 36, 73, 43, 26],
-  man5: [0, 202, 36, 76, 43, 23],
+  jar: [245, 202, 27, 31, 22, 65],
+  pit: [273, 202, 47, 25, 26, 81],
+  run0: [79, 202, 46, 55, 22, 27],
+  run1: [210, 202, 34, 51, 24, 31],
+  run2: [0, 202, 35, 56, 24, 26],
+  run3: [36, 202, 42, 56, 21, 26],
+  run4: [126, 202, 46, 55, 22, 27],
+  run5: [173, 202, 36, 52, 24, 30],
+  run6: [544, 112, 32, 57, 24, 25],
+  run7: [577, 112, 42, 57, 21, 25],
+  dogSleep: [392, 202, 69, 24, 30, 75],
+  dogEar: [321, 202, 70, 25, 29, 74],
 } as const;
 export type Pose = keyof typeof ATLAS;
 
@@ -63,17 +47,7 @@ export function put(ctx: Ctx, sheet: HTMLImageElement, pose: Pose, x: number, y:
   ctx.drawImage(sheet, sx, sy, w, h, Math.round(x) + ox, Math.round(y) + oy, w, h);
 }
 
-/** The same, mirrored. (x, y) is the top left corner of the drawing itself. */
-export function putFlipped(ctx: Ctx, sheet: HTMLImageElement, pose: Pose, x: number, y: number) {
-  const [sx, sy, w, h] = ATLAS[pose];
-  ctx.save();
-  ctx.translate(Math.round(x) + w, Math.round(y));
-  ctx.scale(-1, 1);
-  ctx.drawImage(sheet, sx, sy, w, h, 0, 0, w, h);
-  ctx.restore();
-}
-
-/** A standing character that breathes: everything above `split` goes down one pixel and back. */
+/** A character that breathes: everything above `split` goes down one pixel and back. */
 export function putBreathing(ctx: Ctx, sheet: HTMLImageElement, pose: Pose, x: number, y: number, split: number, down: boolean) {
   const [sx, sy, w, h] = ATLAS[pose];
   ctx.drawImage(sheet, sx, sy + split, w, h - split, x, y + split, w, h - split);

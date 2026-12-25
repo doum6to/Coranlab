@@ -16,7 +16,7 @@ export type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number, t: n
  * to the box: every drawn pixel keeps the same size on screen, whatever the box measures.
  *
  * It runs at a low frame rate on purpose (pixel art moves in steps), stops while it is off
- * screen or the tab is hidden, and shows one still frame while motion is off (see motion.tsx).
+ * screen or the tab is hidden, and shows one still frame once the visitor has paused (see motion.tsx).
  */
 export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxHeight, grid: size, fps = 12, label, className, still = 2 }: {
   paint: Painter;
@@ -35,7 +35,7 @@ export function PixelCanvas({ paint, height, minWidth = 60, maxWidth = 320, maxH
   /** What the scene shows, for screen readers. Empty when something else already says it. */
   label: string;
   className?: string;
-  /** The moment (in seconds) shown as a still frame when motion is reduced. */
+  /** The moment (in seconds) shown as a still frame when the visitor has paused. */
   still?: number;
 }) {
   const box = useRef<HTMLDivElement>(null);

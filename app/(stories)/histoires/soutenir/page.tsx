@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { Episodes } from "@/components/stories/episodes";
-import { CampHero, JarScene, WalkScene, WorkshopScene } from "@/components/stories/scene-views";
+import { CampHero, JarScene, VigilScene, WorkshopScene } from "@/components/stories/scene-views";
 import { SupportForm } from "@/components/stories/support-form";
 import { Supporters, type BoardRow } from "@/components/stories/supporters";
 import { STORIES, STORIES_COPY, euros } from "@/lib/stories/config";
@@ -116,11 +116,11 @@ export default async function SupportPage() {
         </div>
       </section>
 
-      {/* Night falls again on the supporters and on the road home. */}
+      {/* Night falls again on the supporters and on the last fire. */}
       <section className="st-night relative overflow-hidden" aria-labelledby="st-board">
-        <WalkScene className="absolute inset-0" />
+        <VigilScene className="absolute inset-0" />
         <div className="st-dither relative bg-[#F9E7B9]" aria-hidden />
-        <div className="relative mx-auto max-w-[1160px] px-5 pb-[360px] pt-12 sm:px-8 lg:pb-[480px] lg:pt-16">
+        <div className="relative mx-auto max-w-[1160px] px-5 pb-[360px] pt-12 sm:px-8 sm:pb-[440px] lg:pb-[480px] lg:pt-16">
           <div className="max-w-[720px]">
             <h2 id="st-board" className="st-px text-[2.75rem] sm:text-[3.5rem]">{T.board.title}</h2>
             <Supporters recent={state.recent.map(row)} top={state.top.map(row)} />
