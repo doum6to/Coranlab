@@ -405,3 +405,20 @@ export const checkoutIntent = pgTable("checkout_intent", {
   reminderOutcome: text("reminder_outcome"),
   resumedAt: timestamp("resumed_at", { withTimezone: true }),
 });
+
+/**
+ * A payment of support made on the pixel stories site (/histoires/soutenir). The goal bar and
+ * the list of supporters are computed from these rows only. Created at runtime by
+ * lib/stories/donations.ts.
+ */
+export const storyDonation = pgTable("story_donation", {
+  id: serial("id").primaryKey(),
+  stripeSessionId: text("stripe_session_id").notNull().unique(),
+  amountCents: integer("amount_cents").notNull(),
+  currency: text("currency").notNull().default("EUR"),
+  /** Shown on the public list only when the supporter asked for it. */
+  displayName: text("display_name"),
+  /** Lets a name be taken off the public list without touching the totals. */
+  hidden: boolean("hidden").notNull().default(false),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

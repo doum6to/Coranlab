@@ -49,6 +49,8 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/telecharger") ||
     request.nextUrl.pathname.startsWith("/commencer") ||
     request.nextUrl.pathname.startsWith("/start") ||
+    // The pixel stories site: public, no account.
+    request.nextUrl.pathname.startsWith("/histoires") ||
     request.nextUrl.pathname.startsWith("/en/commencer") ||
     // Cron endpoints are gated by CRON_SECRET at the route level; the lead
     // unsubscribe link is a public GET gated by a signed token.

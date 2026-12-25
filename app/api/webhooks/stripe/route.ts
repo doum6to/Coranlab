@@ -26,6 +26,7 @@ import {
 import { ttqServerTrack } from "@/lib/analytics/tiktok-server";
 import { tiktokUserFromMeta } from "@/lib/analytics/tiktok-click";
 import { recordPurchaseEvent } from "@/lib/analytics/purchase-event";
+import { recordDonation } from "@/lib/stories/donations";
 
 /**
  * Opens a Stripe Billing Portal session for the given customer so they can
@@ -169,6 +170,19 @@ export async function POST(req: Request) {
         });
       } catch (err) {
         console.error("[Webhook] book post-processing failed", err);
+      }
+      return new NextResponse(null, { status: 200 });
+    }
+
+    // --- Support payment of the pixel stories site: recorded, nothing else. No account, no
+    // course, no subscription. A failure answers 500 so Stripe delivers the event again.
+    if (session.metadata?.productType === "donation") {
+      if (session.payment_status !== "paid") return new NextResponse(null, { status: 200 });
+      try {
+        await recordDonation({ sessionId: session.id, amountCents: session.amount_total ?? 0, currency: session.currency ?? "eur", displayName: session.metadata.display_name ?? null });
+      } catch (err) {
+        console.error("[Webhook] donation not recorded", session.id, err);
+        return new NextResponse("Donation not recorded", { status: 500 });
       }
       return new NextResponse(null, { status: 200 });
     }
