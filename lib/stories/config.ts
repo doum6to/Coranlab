@@ -7,8 +7,11 @@ export const STORIES = {
   name: "Quranlab Stories",
   base: "/histoires",
   currency: "EUR" as const,
-  /** Goal of the bar, in cents. Set to null to hide the goal and show only the amount raised. */
-  goalCents: 100_000 as number | null,
+  /**
+   * Goals of the counter, in euros, smallest first. The counter never goes back to zero: once
+   * a goal is reached, the page aims at the next one by itself.
+   */
+  goals: [1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000],
   /** Preset amounts, in euros. */
   amounts: [5, 10, 25, 50, 100, 250],
   defaultAmount: 10,
@@ -29,6 +32,9 @@ export const STORIES_COPY = {
     title: "Le compteur du projet",
     raised: "récoltés",
     of: "sur",
+    /** Shown once a first goal is passed. */
+    reached: "Objectif de {done} atteint. On vise maintenant {goal}.",
+    allReached: "Objectif de {done} atteint. Merci à vous tous.",
     supportersOne: "personne soutient les histoires",
     supportersMany: "personnes soutiennent les histoires",
     empty: "Personne encore. La première pierre peut être la tienne.",
@@ -131,6 +137,14 @@ export const STORIES_COPY = {
   footerManage: "Gérer mon soutien mensuel",
   footer: "Quranlab Stories",
 } as const;
+
+/** The goal in progress for an amount raised, and the last one reached. Both in cents. */
+export function goalFor(raisedCents: number): { goal: number; reached: number | null; ratio: number } {
+  const cents = STORIES.goals.map((g) => g * 100);
+  const goal = cents.find((g) => g > raisedCents) ?? cents[cents.length - 1];
+  const reached = cents.filter((g) => g <= raisedCents).pop() ?? null;
+  return { goal, reached, ratio: Math.max(0, Math.min(1, raisedCents / goal)) };
+}
 
 export const euros = (cents: number) =>
   (cents / 100).toLocaleString("fr-FR", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 }) + "\u00a0€";

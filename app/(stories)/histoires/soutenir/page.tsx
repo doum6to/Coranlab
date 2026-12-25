@@ -4,7 +4,7 @@ import { Episodes } from "@/components/stories/episodes";
 import { CampHero, JarScene, VigilScene, WorkshopScene } from "@/components/stories/scene-views";
 import { SupportForm } from "@/components/stories/support-form";
 import { Supporters, type BoardRow } from "@/components/stories/supporters";
-import { STORIES, STORIES_COPY, euros } from "@/lib/stories/config";
+import { STORIES_COPY, euros, goalFor } from "@/lib/stories/config";
 import { getSupportState, type Supporter } from "@/lib/stories/donations";
 
 // The figures come from the database at each visit.
@@ -27,10 +27,10 @@ const row = (s: Supporter): BoardRow => ({ name: s.name, amount: euros(s.amountC
 
 export default async function SupportPage() {
   const state = await getSupportState();
-  const goal = STORIES.goalCents;
-  const ratio = goal ? Math.min(1, state.raisedCents / goal) : 0;
-  const lit = state.raisedCents > 0 ? Math.max(1, Math.round(ratio * BLOCKS)) : 0;
-  const percent = goal ? Math.floor(ratio * 100) : 0;
+  const { goal, reached, ratio } = goalFor(state.raisedCents);
+  const lit = state.raisedCents > 0 ? Math.max(1, Math.floor(ratio * BLOCKS)) : 0;
+  const percent = Math.floor(ratio * 100);
+  const figure = euros(state.raisedCents).replace(/\s?€$/, "");
 
   return (
     <main>
@@ -52,18 +52,21 @@ export default async function SupportPage() {
             <div className="mt-7 flex items-end gap-5 sm:gap-8">
               <JarScene ratio={ratio} className="aspect-[34/38] w-[34%] max-w-[170px] shrink-0" />
               <div className="min-w-0 pb-2">
-                <p className="st-figure text-[6rem] sm:text-[8rem]">{euros(state.raisedCents).replace(/\s?€$/, "")}<span className="ml-[0.12em] text-[0.6em]">€</span></p>
+                <p className={`st-figure whitespace-nowrap ${figure.length <= 3 ? "text-[6rem] sm:text-[8rem]" : figure.length <= 5 ? "text-[4rem] sm:text-[7rem]" : figure.length <= 7 ? "text-[2.75rem] sm:text-[5rem]" : "text-[2.25rem] sm:text-[5rem] lg:text-[3.75rem] xl:text-[5rem]"}`}>{figure}<span className="ml-[0.12em] text-[0.6em]">€</span></p>
                 <p className="mt-4 text-[1rem] text-[var(--st-muted)]">
-                  {T.goal.raised}{goal ? <> {T.goal.of} <strong className="font-bold text-[var(--st-cream)]">{euros(goal)}</strong> · {percent}&nbsp;%</> : null}
+                  {T.goal.raised} {T.goal.of} <strong className="font-bold text-[var(--st-cream)]">{euros(goal)}</strong> ·&nbsp;{percent}&nbsp;%
                 </p>
               </div>
             </div>
-            {goal && (
-              <div className="st-bar mt-6" style={{ ["--st-blocks" as string]: BLOCKS }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={T.goal.title}>
-                {Array.from({ length: BLOCKS }, (_, i) => (
-                  <i key={i} data-on={i < lit ? "" : undefined} data-next={i === lit ? "" : undefined} style={i < lit ? { animationDelay: `${300 + i * 45}ms` } : undefined} />
-                ))}
-              </div>
+            <div className="st-bar mt-6" style={{ ["--st-blocks" as string]: BLOCKS }} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={T.goal.title}>
+              {Array.from({ length: BLOCKS }, (_, i) => (
+                <i key={i} data-on={i < lit ? "" : undefined} data-next={i === lit ? "" : undefined} style={i < lit ? { animationDelay: `${300 + i * 45}ms` } : undefined} />
+              ))}
+            </div>
+            {reached !== null && (
+              <p className="mt-4 text-[1rem] font-bold text-[var(--st-gold)]">
+                {(reached < goal ? T.goal.reached : T.goal.allReached).replace("{done}", euros(reached)).replace("{goal}", euros(goal))}
+              </p>
             )}
             <p className="mt-4 text-[1rem] text-[#EBD9CF]">
               {state.supporters === 0 ? T.goal.empty : `${state.supporters} ${state.supporters === 1 ? T.goal.supportersOne : T.goal.supportersMany}`}
