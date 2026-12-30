@@ -6,9 +6,10 @@ import { funnelLead, coursePurchase } from "@/db/schema";
 import { getLeadMagnetContent } from "@/lib/lead-magnet-content";
 import { sendNurtureEmail } from "@/lib/email/send-lead-emails";
 import { ensureLeadTable } from "@/actions/lead-magnet";
-import { runCheckoutReminders, type ReminderRun } from "@/lib/checkout-reminder";
+import { runCheckoutReminders } from "@/lib/checkout-reminder";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const DAY_MS = 86_400_000;
 const BATCH = 200;
@@ -32,13 +33,7 @@ export async function GET(req: Request) {
   }
 
   // Unfinished payments of the onboarding: one reminder each, independent of the drip below.
-  let checkout: ReminderRun | { error: string };
-  try {
-    checkout = await runCheckoutReminders();
-  } catch (e) {
-    console.error("[cron/nurture] checkout reminders failed:", e);
-    checkout = { error: "failed" };
-  }
+  const checkout = await runCheckoutReminders("schedule");
 
   const content = await getLeadMagnetContent();
   const steps = content.nurture;

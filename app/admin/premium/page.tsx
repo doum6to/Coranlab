@@ -59,6 +59,7 @@ import { AdminTabs } from "./admin-tabs";
 import { CourseAdditionsPanel } from "./course-additions-panel";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // the "send the reminders now" button
 
 const DAY_IN_MS = 86_400_000;
 const MAX_USERS = 5000;

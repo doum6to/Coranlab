@@ -7,6 +7,21 @@ import { getPriceTestState, updatePriceTest, type PriceSide, type PriceTestState
 const euro = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const pct = (n: number, base: number) => (base > 0 ? `${((n / base) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "–");
 
+/** How likely it is that B really earns more per visitor than A, from 0 to 1 (normal approximation). */
+function chanceThatBWins(a: PriceSide, b: PriceSide): number {
+  const stat = (s: PriceSide) => {
+    const rate = s.purchases / s.views;
+    const basket = s.purchases > 0 ? s.revenue / s.purchases : 0;
+    return { mean: rate * basket, variance: (rate * (1 - rate) * basket * basket) / s.views };
+  };
+  const [x, y] = [stat(a), stat(b)];
+  const z = (y.mean - x.mean) / Math.sqrt(x.variance + y.variance || 1);
+  // Zelen and Severo's approximation of the normal distribution.
+  const t = 1 / (1 + 0.2316419 * Math.abs(z));
+  const tail = 0.3989423 * Math.exp((-z * z) / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+  return z > 0 ? 1 - tail : tail;
+}
+
 /**
  * Price test of the onboarding paywall: half of the visitors see the usual price, half the
  * price set here, for the same one-time access. The figure that decides is the revenue per
@@ -40,6 +55,8 @@ export function PriceTestPanel() {
   ] : [];
   const perVisitor = (s: PriceSide) => (s.views > 0 ? s.revenue / s.views : 0);
   const enough = !!results && results.A.views >= 100 && results.B.views >= 100 && results.A.purchases + results.B.purchases >= 20;
+  const chanceB = enough && results ? chanceThatBWins(results.A, results.B) : 0.5;
+  const lead = chanceB >= 0.5 ? { name: "B", chance: chanceB } : { name: "A", chance: 1 - chanceB };
 
   return (
     <div className="max-w-3xl rounded-2xl border border-neutral-200 bg-white p-6">
@@ -91,7 +108,9 @@ export function PriceTestPanel() {
           </table>
           <p className="mt-3 text-xs leading-relaxed text-neutral-500">
             {enough
-              ? "Il y a assez de visiteurs pour comparer : le côté dont le revenu par visiteur est le plus haut est celui à garder, si l'écart est net."
+              ? lead.chance >= 0.95
+                ? `L'écart est net : ${lead.name} rapporte plus par visiteur, avec ${Math.min(99, Math.floor(lead.chance * 100))} % de certitude. C'est le côté à garder.`
+                : `L'écart n'est pas net : ${lead.name} est devant, mais avec ${Math.floor(lead.chance * 100)} % de certitude seulement (on conclut à partir de 95 %). Il peut encore s'inverser.`
               : "Pas encore assez de données pour conclure : attends au moins 100 visiteurs du paywall de chaque côté et une vingtaine de ventes au total. Avant, un écart peut n'être que du hasard."}
             {" "}Les ventes payées dans une autre devise sont comptées au même montant.
           </p>

@@ -12,6 +12,9 @@ type Row = { path: string; meta: string; d7: number; d30: number };
 const TRACKING_FIXED = "2026-12-13";
 const SINCE = sql`GREATEST(now() - interval '30 days', ${TRACKING_FIXED}::timestamp)`;
 const fixedRecently = () => Date.now() - new Date(TRACKING_FIXED + "T00:00:00Z").getTime() < 30 * 86_400_000;
+/** What happens once the payment is open, by kind of browser. Recorded since 30 December 2026. */
+type PayRow = { browser: string; opened: number; shown: number; failed: number; hosted: number };
+const BROWSERS: Record<string, string> = { tiktok: "Dans TikTok", instagram: "Dans Instagram ou Facebook", other: "Autre navigateur" };
 /** Unique visitors at the four moments of the onboarding. */
 type Stage = { started: number; paywall: number; checkout: number; buy: number };
 
@@ -46,6 +49,7 @@ export async function CommencerFunnelPanel() {
   let error: string | null = null;
   let summary: { d7: Stage; d30: Stage } | null = null;
   let days: (Stage & { day: string })[] = [];
+  let pay: PayRow[] = [];
 
   try {
     // One line per step, wherever it sat: a step moved in the admin keeps its visitors together,
@@ -109,6 +113,18 @@ export async function CommencerFunnelPanel() {
       GROUP BY 1 ORDER BY 1 DESC;
     `);
     days = ((perDay?.rows ?? perDay ?? []) as any[]).map((r) => ({ day: String(r.day), started: num(r.started), paywall: num(r.paywall), checkout: num(r.checkout), buy: num(r.buy) }));
+    const payRes: any = await db.execute(sql`
+      SELECT meta AS browser,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_pay_open')::int AS opened,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_pay_shown')::int AS shown,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_pay_failed')::int AS failed,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_pay_hosted')::int AS hosted
+      FROM analytics_event
+      WHERE event IN ('cm_pay_open', 'cm_pay_shown', 'cm_pay_failed', 'cm_pay_hosted') AND meta IN ('tiktok', 'instagram', 'other')
+        AND created_at > now() - interval '30 days'
+      GROUP BY meta ORDER BY 2 DESC;
+    `);
+    pay = ((payRes?.rows ?? payRes ?? []) as any[]).map((r) => ({ browser: String(r.browser), opened: num(r.opened), shown: num(r.shown), failed: num(r.failed), hosted: num(r.hosted) }));
   } catch (e: any) {
     error = e?.message || String(e);
   }
@@ -127,6 +143,7 @@ export async function CommencerFunnelPanel() {
   return (
     <div className="space-y-8">
       {summary && <Summary summary={summary} days={days} />}
+      <PaySteps rows={pay} />
       <h3 className="text-sm font-bold text-neutral-900">Étape par étape</h3>
       <p className="!mt-2 text-sm text-neutral-600">
         Visiteurs uniques ayant atteint chaque étape. « Perte » = part de ceux de l&apos;étape précédente qui ne sont pas allés plus loin. Les plus grosses pertes sont les étapes à retravailler en priorité.
@@ -134,6 +151,38 @@ export async function CommencerFunnelPanel() {
       {paths.map((path) => (
         <FunnelTable key={path} path={path} rows={rows.filter((r) => r.path === path)} extra={extra[path]} />
       ))}
+    </div>
+  );
+}
+
+/** Tells a form that does not appear from a visitor who sees it and gives up. */
+function PaySteps({ rows }: { rows: PayRow[] }) {
+  return (
+    <div>
+      <h3 className="text-sm font-bold text-neutral-900">Une fois le paiement ouvert</h3>
+      <p className="mt-2 text-sm text-neutral-600">
+        Mesuré depuis le 30 décembre. Si « formulaire affiché » est nettement sous 100 %, le paiement ne s&apos;affiche pas chez une partie des visiteurs. S&apos;il est proche de 100 %, ils voient le formulaire et renoncent.
+      </p>
+      {rows.length === 0 ? <p className="mt-2 text-sm text-neutral-500">Aucune ouverture mesurée pour l&apos;instant.</p> : (
+        <div className="mt-2 overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+          <table className="w-full min-w-[520px] text-left text-sm tabular-nums">
+            <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+              <tr><th className="px-3 py-2">Navigateur</th><th className="px-3 py-2 text-right">Paiement ouvert</th><th className="px-3 py-2 text-right">Formulaire affiché</th><th className="px-3 py-2 text-right">En erreur</th><th className="px-3 py-2 text-right">Page Stripe</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.browser} className="border-t border-neutral-100">
+                  <td className="px-3 py-2 text-neutral-900">{BROWSERS[r.browser] ?? r.browser}</td>
+                  <td className="px-3 py-2 text-right">{r.opened}</td>
+                  <td className="px-3 py-2 text-right font-semibold">{r.shown} <span className="font-normal text-neutral-400">({share(r.shown, r.opened)})</span></td>
+                  <td className={`px-3 py-2 text-right ${r.failed > 0 ? "font-semibold text-rose-600" : "text-neutral-400"}`}>{r.failed}</td>
+                  <td className="px-3 py-2 text-right text-neutral-600">{r.hosted}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

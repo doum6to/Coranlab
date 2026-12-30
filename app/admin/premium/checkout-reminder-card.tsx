@@ -2,20 +2,29 @@
 
 import { useEffect, useState } from "react";
 
-import { getCheckoutReminderStats, type ReminderStats } from "@/actions/checkout-reminder";
+import { getCheckoutReminderStats, sendCheckoutRemindersNow } from "@/actions/checkout-reminder";
+import type { ReminderStats } from "@/lib/checkout-reminder";
 
 const pct = (n: number, base: number) => (base > 0 ? `${((n / base) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "–");
 
 /**
  * Reminder of unfinished payments: a visitor who gave their e-mail, opened the payment and
- * left without paying gets one message the next morning. Shows what it brought back.
+ * left without paying gets one message the next morning. Shows what it brought back, and why
+ * nothing left when nothing did.
  */
 export function CheckoutReminderCard() {
   const [stats, setStats] = useState<ReminderStats | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    void getCheckoutReminderStats().then((s) => ("error" in s ? setError(s.error) : setStats(s)));
-  }, []);
+  const [busy, setBusy] = useState(false);
+  const take = (s: ReminderStats | { error: string }) => { if ("error" in s) setError(s.error); else { setError(null); setStats(s); } };
+  useEffect(() => { void getCheckoutReminderStats().then(take); }, []);
+
+  const sendNow = async () => {
+    if (!stats || !window.confirm(`Envoyer maintenant un vrai e-mail de relance à ${Math.min(stats.waiting, 40)} personne(s) ? Celles qui ont déjà payé ou se sont désabonnées sont écartées.`)) return;
+    setBusy(true);
+    try { take(await sendCheckoutRemindersNow()); } catch { setError("L'envoi n'a pas abouti. Recharge la page pour voir où il en est."); }
+    setBusy(false);
+  };
 
   const figures: { label: string; value: string; note?: string }[] = stats ? [
     { label: "Relances envoyées", value: String(stats.sent) },
@@ -42,7 +51,16 @@ export function CheckoutReminderCard() {
           ))}
         </dl>
       )}
-      {stats && stats.sent === 0 && <p className="mt-3 text-xs text-neutral-500">Aucune relance pour l&apos;instant : la première part le lendemain matin d&apos;un paiement laissé en cours.</p>}
+      {stats && (
+        <div className="mt-4 space-y-1.5 text-sm leading-relaxed text-neutral-700">
+          <p className="tabular-nums"><strong>{stats.known}</strong> personne(s) avec e-mail ont ouvert le paiement : {stats.sent} relancée(s), {stats.paid} avaient payé, {stats.optedOut} désabonnée(s), {stats.refused} envoi(s) refusé(s), <strong>{stats.waiting}</strong> en attente.</p>
+          <p>{stats.lastRun
+            ? `Dernier passage : ${new Date(stats.lastRun.at).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} (${stats.lastRun.by === "schedule" ? "automatique" : "à la main"}), ${stats.lastRun.sent} envoyée(s).`
+            : "Aucun passage enregistré. Le passage automatique a lieu chaque jour vers 10 h : s'il manque toujours demain midi, la tâche planifiée ne tourne pas."}</p>
+          {stats.lastRun?.error && <p className="rounded-lg bg-red-50 px-3 py-2 font-semibold text-red-700">Dernière erreur : {stats.lastRun.error}</p>}
+          {stats.waiting > 0 && <button type="button" onClick={sendNow} disabled={busy} className="!mt-3 h-11 rounded-xl bg-neutral-900 px-5 text-sm font-bold text-white disabled:opacity-50">{busy ? "Envoi…" : `Envoyer les relances en attente (${Math.min(stats.waiting, 40)})`}</button>}
+        </div>
+      )}
     </div>
   );
 }
