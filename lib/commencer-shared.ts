@@ -226,7 +226,7 @@ export const COMMENCER_DEFAULTS: CommencerContent = {
   },
   upsell: {
     enabled: true,
-    badge: "Offre unique · réservée aux nouveaux membres",
+    badge: "Pour aller plus loin",
     title: "Et si tu apprenais aussi à **lire l'arabe** en moins de 7 h ?",
     text: "Tu comprends les mots. Avec ce cours, tu les lis toi-même dans le Coran : 21 vidéos courtes, sans grammaire ni devoirs.",
     bullets: ["21 cours vidéo, de l'alphabet à la lecture fluide", "Méthode sans grammaire ni cahier, 20 min par jour", "Accès à vie, dans ton espace Quranlab"],
@@ -235,10 +235,10 @@ export const COMMENCER_DEFAULTS: CommencerContent = {
     compareLabel: "97 €",
     cta: "Oui, j'ajoute le cours d'arabe pour 27 €",
     decline: "Non merci, je continue sans",
-    note: "Cette offre n'apparaît qu'une fois, sur cette page. Paiement unique, garantie 30 jours.",
+    note: "Paiement unique, garantie 30 jours.",
     doneTitle: "Le cours d'arabe est ajouté à ton compte",
     doneText: "Tu le retrouveras dans « Ma formation » dès que ton compte est créé avec la même adresse email.",
-    bookBadge: "Offre membre · une seule fois",
+    bookBadge: "À lire dans l'app",
     bookTitle: "Ajoute le livre **{title}** à ta bibliothèque",
     bookCta: "Oui, j'ajoute ce livre pour {price}",
     bookDecline: "Non merci",
@@ -255,6 +255,10 @@ export const COMMENCER_DEFAULTS: CommencerContent = {
  * wording when read; anything the owner rewrote no longer matches and is kept.
  */
 const COPY_UPGRADES: Record<string, string> = {
+  // The price is the public one: the offer is neither unique nor reserved.
+  "Offre unique · réservée aux nouveaux membres": "Pour aller plus loin",
+  "Cette offre n'apparaît qu'une fois, sur cette page. Paiement unique, garantie 30 jours.": "Paiement unique, garantie 30 jours.",
+  "Offre membre · une seule fois": "À lire dans l'app",
   "Comprends le Coran.\n**Enfin.**": "Comprends **enfin**\nce que tu récites.",
   "Conçu pour te rapprocher du Coran": "Tu commences par les mots les plus fréquents",
   "Reconnaître les 500 mots = 85% du Coran": "Reconnaître les 500 mots qui font 85 % du Coran",

@@ -25,7 +25,7 @@ import {
 } from "@/lib/email/send-trial-emails";
 import { ttqServerTrack } from "@/lib/analytics/tiktok-server";
 import { tiktokUserFromMeta } from "@/lib/analytics/tiktok-click";
-import { recordPurchaseEvent } from "@/lib/analytics/purchase-event";
+import { recordAddonEvent, recordPurchaseEvent } from "@/lib/analytics/purchase-event";
 import { claimConfirmationMail, recordDonation, releaseConfirmationMail } from "@/lib/stories/donations";
 import { isDonationSubscription, sendMonthlyConfirmation } from "@/lib/stories/monthly";
 
@@ -108,6 +108,7 @@ export async function POST(req: Request) {
         });
       }
 
+      await recordAddonEvent(session, "arabic_course");
       try {
         const amountCents = session.amount_total ?? 2700;
         await ttqServerTrack("CompletePayment", {
@@ -152,6 +153,7 @@ export async function POST(req: Request) {
         console.error("[Webhook] DB insert failed for book", err);
         return new NextResponse(`DB insert error: ${err.message}`, { status: 500 });
       }
+      await recordAddonEvent(session, bookPurchaseType(slug));
       try {
         const { books } = await getBooksContent();
         const mailLocale = emailLocale(session.metadata?.locale, session.locale);

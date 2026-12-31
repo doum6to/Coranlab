@@ -45,11 +45,18 @@ export type BooksContent = {
   premiumLabel: string;
   emptyLibrary: string;
   books: Book[];
+  rev?: number;
 };
 
 export const BOOKS_KEY = "books_content";
+/**
+ * Raised when a default price changes. A catalogue saved before (lower `rev`) that still has the
+ * former default price takes the new one; once saved again, what the admin typed always wins.
+ */
+const BOOKS_REV = 2;
 
 export const BOOKS_DEFAULTS: BooksContent = {
+  rev: BOOKS_REV,
   shopTitle: "Bibliothèque",
   shopSubtitle: "Les livres Quranlab, à lire directement dans l'app.",
   tabShop: "Boutique",
@@ -87,9 +94,9 @@ export const BOOKS_DEFAULTS: BooksContent = {
       cover: "",
       color: "#B4562D",
       includedWithPremium: false,
-      amountCents: 999,
-      priceLabel: "9,99 €",
-      compareLabel: "19,99 €",
+      amountCents: 1900,
+      priceLabel: "19 €",
+      compareLabel: "",
       bullets: ["Toutes les invocations du Coran", "Arabe, phonétique et traduction", "Classées par situation"],
       meta: "PDF · lecture dans l'app",
       i18n: {
@@ -145,6 +152,7 @@ export function mergeBooksContent(stored: Partial<BooksContent> | null): BooksCo
   if (!stored) return d;
   const storedBooks = Array.isArray(stored.books) ? stored.books : [];
   return {
+    rev: BOOKS_REV,
     shopTitle: s(stored.shopTitle, d.shopTitle),
     shopSubtitle: s(stored.shopSubtitle, d.shopSubtitle),
     tabShop: s(stored.tabShop, d.tabShop),
@@ -158,6 +166,8 @@ export function mergeBooksContent(stored: Partial<BooksContent> | null): BooksCo
     // Slugs are fixed: merge per slug so a book can't be lost or renamed.
     books: d.books.map((db) => {
       const sb = (storedBooks as any[]).find((b) => b?.slug === db.slug) ?? {};
+      // Du'as du Coran went from 9.99 to 19 euros (the crossed-out 19.99 made no sense any more).
+      if ((stored.rev ?? 1) < 2 && db.slug === "dous" && sb.amountCents === 999) Object.assign(sb, { amountCents: db.amountCents, priceLabel: db.priceLabel, compareLabel: db.compareLabel });
       return {
         slug: db.slug,
         title: s(sb.title, db.title),

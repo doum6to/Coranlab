@@ -70,3 +70,25 @@ export async function recordPurchaseEvent(session: Stripe.Checkout.Session) {
     console.error("[analytics] recordPurchaseEvent failed:", e);
   }
 }
+
+/**
+ * A sale beyond the lifetime access: the reading course or a book, from the thank-you page or
+ * the Boutique. Kept under its own name so that it never enters the sales of the main offer,
+ * nor the price and welcome tests. Once per Stripe session; never throws.
+ */
+export async function recordAddonEvent(session: Stripe.Checkout.Session, item: string) {
+  try {
+    const known = await db.select({ id: analyticsEvent.id }).from(analyticsEvent).where(and(eq(analyticsEvent.event, "addon_purchase"), eq(analyticsEvent.sessionId, session.id))).limit(1);
+    if (known.length) return;
+    const offer = session.metadata?.offer || "page";
+    await db.insert(analyticsEvent).values({
+      event: "addon_purchase",
+      path: offer === "commencer_upsell" ? "/commencer/merci" : offer === "boutique" ? "/boutique" : "/lire-larabe",
+      locale: session.metadata?.locale || null,
+      sessionId: session.id,
+      meta: JSON.stringify({ item, offer, amount: (session.amount_total ?? 0) / 100, currency: session.currency || null }),
+    });
+  } catch (e) {
+    console.error("[analytics] recordAddonEvent failed:", e);
+  }
+}

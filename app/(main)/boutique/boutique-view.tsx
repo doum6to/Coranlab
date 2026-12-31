@@ -99,7 +99,7 @@ function ShopCard({ book, owned, isPro, content }: { book: Book; owned: boolean;
       setErr(null);
       track(`shop_buy_${book.slug}`);
       try {
-        const res = await createBookCheckout(book.slug, { from: "boutique" });
+        const res = await createBookCheckout(book.slug);
         if ("url" in res && res.url) { window.location.href = res.url; return; }
         setErr(("error" in res && res.error) || "Erreur");
       } catch { setErr("Erreur"); }

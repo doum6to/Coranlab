@@ -30,9 +30,10 @@ function browserKind(): "tiktok" | "instagram" | "other" {
  * whatever the Stripe account offers). The hosted Stripe page stays one tap
  * away (`onHosted`) in case the on-page form cannot load on a given browser.
  */
-export function PaySheet({ open, onClose, onHosted, hostedBusy, email, locale, currency, title, summary, guarantee, ui }: {
+export function PaySheet({ open, onClose, onHosted, hostedBusy, email, locale, currency, title, summary, guarantee, ui, createSession, events = "cm_pay" }: {
   open: boolean; onClose: () => void; onHosted: () => void; hostedBusy: boolean;
   email?: string; locale: CmLocale; currency: PaywallCurrency; title: string; summary: string; /** Short name of the guarantee, shown while paying. */ guarantee?: string; ui: CmUi;
+  /** Another purchase than the lifetime access (stable function). */ createSession?: () => ReturnType<typeof createCommencerEmbeddedCheckout>; /** First word of the measures, so that offers are not counted with the main payment. */ events?: "cm_pay" | "upsell_pay";
 }) {
   const reduce = useReducedMotion();
   const [failed, setFailed] = useState(false);
@@ -42,8 +43,8 @@ export function PaySheet({ open, onClose, onHosted, hostedBusy, email, locale, c
 
   // Measures, for the admin: was the form shown, did it fail. Without them, an empty sheet
   // and a visitor who changes their mind look the same.
-  useEffect(() => { if (open) track("cm_pay_open", browserKind()); }, [open]);
-  useEffect(() => { if (open && failed) track("cm_pay_failed", browserKind()); }, [open, failed]);
+  useEffect(() => { if (open) track(`${events}_open`, browserKind()); }, [open, events]);
+  useEffect(() => { if (open && failed) track(`${events}_failed`, browserKind()); }, [open, failed, events]);
   useEffect(() => {
     if (!open || failed) return;
     // Stripe gives its frame its real height once the form is drawn in it (an empty frame is 150 high).
@@ -51,21 +52,21 @@ export function PaySheet({ open, onClose, onHosted, hostedBusy, email, locale, c
       const frame = formRef.current?.querySelector("iframe");
       if (!frame || frame.getBoundingClientRect().height < 250) return;
       window.clearInterval(timer);
-      track("cm_pay_shown", browserKind());
+      track(`${events}_shown`, browserKind());
     }, 400);
     return () => window.clearInterval(timer);
-  }, [open, failed, attempt]);
-  const hosted = () => { track("cm_pay_hosted", browserKind()); onHosted(); };
+  }, [open, failed, attempt, events]);
+  const hosted = () => { track(`${events}_hosted`, browserKind()); onHosted(); };
 
   const fetchClientSecret = useCallback(async () => {
     let res: Awaited<ReturnType<typeof createCommencerEmbeddedCheckout>>;
-    try { res = await createCommencerEmbeddedCheckout(email || undefined, locale, currency); } catch (error) { setFailed(true); throw error; }
+    try { res = await (createSession ? createSession() : createCommencerEmbeddedCheckout(email || undefined, locale, currency)); } catch (error) { setFailed(true); throw error; }
     if ("error" in res || !res.clientSecret) {
       setFailed(true);
       throw new Error(("error" in res && res.error) || ui.error);
     }
     return res.clientSecret;
-  }, [email, locale, currency, ui.error]);
+  }, [email, locale, currency, ui.error, createSession]);
 
   // Stripe's script could not load (blocked, offline): say so instead of showing an empty sheet.
   useEffect(() => {
