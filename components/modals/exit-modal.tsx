@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import "@/lib/rive-runtime";
 
 import {
   Dialog,

@@ -8,6 +8,7 @@ import {
   useRive,
   useStateMachineInput,
 } from "@rive-app/react-canvas";
+import "@/lib/rive-runtime";
 import { useEffect } from "react";
 
 import { cn } from "@/lib/utils";

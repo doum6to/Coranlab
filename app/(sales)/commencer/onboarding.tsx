@@ -11,6 +11,7 @@ import { ttqTrack } from "@/lib/analytics/tiktok";
 import { track } from "@/lib/analytics/track";
 import type { CmStep, CommencerContent } from "@/lib/commencer-shared";
 import type { PaywallCurrency } from "@/lib/geo-currency";
+import type { Welcome } from "@/lib/welcome-test";
 
 import { findInFatiha } from "@/lib/fatiha";
 import { SpeakButton } from "@/components/word-audio";
@@ -33,6 +34,7 @@ const NO_BAR: CmStep["type"][] = ["splash", "welcome", "loader", "lesson", "bell
 const PUSHY: CmStep["type"][] = ["bell"];
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const noop = () => {};
+const KOJI_WELCOME: Welcome = { direct: false, side: null, preview: false };
 /** Soft premium gradient behind the top of the paywall, and the flat colour closest to its top edge. */
 const PAYWALL_EDGE = "#EEE9FE";
 const PAYWALL_BACKDROP = `linear-gradient(180deg, ${PAYWALL_EDGE} 0%, rgba(238,233,254,0) 78%), radial-gradient(70% 46% at 92% 50%, rgba(245,169,200,.26) 0%, rgba(245,169,200,0) 100%), radial-gradient(60% 42% at 8% 62%, rgba(245,200,138,.20) 0%, rgba(245,200,138,0) 100%)`;
@@ -64,16 +66,23 @@ const GLOBAL_CSS = `${AMIRI_CSS}
 /* ------------------------------------------------------------------ */
 /* Main component                                                       */
 
-export function CommencerOnboarding({ content, initialStep, initialEmail, locale = "fr", currency = "EUR", priceVariant = null }: { content: CommencerContent; initialStep?: string; /** Known address of a visitor who comes back from the payment reminder. */ initialEmail?: string; locale?: CmLocale; currency?: PaywallCurrency; /** This visitor's side of the price test, while one runs. */ priceVariant?: "A" | "B" | null }) {
+export function CommencerOnboarding({ content, welcome = KOJI_WELCOME, initialStep, initialEmail, locale = "fr", currency = "EUR", priceVariant = null }: { content: CommencerContent; /** First screen of this visit: Koji's welcome, or the first word straight away. */ welcome?: Welcome; initialStep?: string; /** Known address of a visitor who comes back from the payment reminder. */ initialEmail?: string; locale?: CmLocale; currency?: PaywallCurrency; /** This visitor's side of the price test, while one runs. */ priceVariant?: "A" | "B" | null }) {
   const ui = CM_UI[locale];
   // The Qur'anic font is fetched up front: the first Arabic word only appears a dozen screens in,
   // and it should not flash in a fallback face at that moment.
   preload("/fonts/amiri-arabic-400-normal.woff2", { as: "font", crossOrigin: "anonymous" });
-  // The splash animation is the very first thing shown: fetched as early as possible.
-  preload("/animations/splash_eyes.riv", { as: "fetch", crossOrigin: "anonymous" });
+  const { direct, side, preview } = welcome;
+  // The animation of the first screen is fetched as early as possible.
+  preload(direct ? "/animations/okok_clear.riv" : "/animations/splash_eyes.riv", { as: "fetch", crossOrigin: "anonymous" });
   // The old "trial" mockup screen is superseded by the interactive lesson.
   // The "bell" (trial reminder) screen is gone with the free trial.
-  const steps = useMemo(() => content.steps.filter((s) => s.type !== "trial" && s.type !== "bell"), [content.steps]);
+  const steps = useMemo(() => {
+    const list = content.steps.filter((s) => s.type !== "trial" && s.type !== "bell");
+    if (!direct) return list;
+    // Straight to the point: the mini-lesson opens, and the rest follows in its usual order.
+    const lesson = list.filter((s) => s.type === "lesson");
+    return [...lesson, ...list.filter((s) => s.type !== "splash" && s.type !== "welcome" && s.type !== "lesson")];
+  }, [content.steps, direct]);
   const total = steps.length + 1; // + paywall
   const reduce = useReducedMotion() ?? false;
   const today = useToday();
@@ -104,11 +113,21 @@ export function CommencerOnboarding({ content, initialStep, initialEmail, locale
   // visit ("03|q_pain", "17|paywall"), so the admin can see where people quit.
   const seenSteps = useRef<Set<number>>(new Set());
   useEffect(() => {
-    if (seenSteps.current.has(index)) return;
+    if (preview || seenSteps.current.has(index)) return;
     seenSteps.current.add(index);
     const key = step === null ? "paywall" : step.type === "question" ? `q_${step.id}` : step.type;
-    track("cm_step", `${String(index).padStart(2, "0")}|${key}`);
-  }, [index, step]);
+    // The third part tells the two welcomes apart ("B" also once it is shown to everyone: its steps
+    // come in another order).
+    const tag = side ?? (direct ? "B" : null);
+    track("cm_step", `${String(index).padStart(2, "0")}|${key}${tag ? `|${tag}` : ""}`);
+  }, [index, step, side, direct, preview]);
+  // The first thing the visitor does on the first screen, whichever it is.
+  const tapped = useRef(false);
+  const onFirstTap = useCallback(() => {
+    if (tapped.current || !side) return;
+    tapped.current = true;
+    track("cm_first_tap", side);
+  }, [side]);
 
   const move = useCallback((to: number) => {
     const from = indexRef.current;
@@ -187,7 +206,8 @@ export function CommencerOnboarding({ content, initialStep, initialEmail, locale
       <EdgeStrips top={edgeColor} bottom={bottomTint ?? (dark ? P.purple : "#ffffff")} />
       {/* Paywall backdrop: from the very top edge of the screen, behind the header */}
       <div className="pointer-events-none absolute inset-x-0 h-[480px]" style={{ top: "env(safe-area-inset-top, 0px)", background: PAYWALL_BACKDROP, opacity: isPaywall ? 1 : 0, transition: reduce ? "none" : "opacity .4s ease-out" }} aria-hidden />
-      <OpenInBrowserHint accent={P.purple} />
+      {/* Not on the direct welcome: it would ask the visitor to leave before the first word. */}
+      {!direct && <OpenInBrowserHint accent={P.purple} />}
 
       <div className="relative mx-auto flex h-full w-full max-w-md flex-col pt-[env(safe-area-inset-top)]">
         {/* Header: back chevron + animated progress bar (outside the screen transitions so the bar tweens) */}
@@ -213,7 +233,7 @@ export function CommencerOnboarding({ content, initialStep, initialEmail, locale
               {isPaywall ? (
                 <Paywall paywall={content.paywall} email={email} whenLabel={whenLabel} locale={locale} currency={currency} earned={earned} priceVariant={priceVariant} />
               ) : (
-                <Screen ui={ui} locale={locale} onEarned={setEarned} onBottomTint={setBottomTint} step={step} answers={answers} setAnswer={setAnswer} time={time} setTime={setTime} goalDateLabel={goalDateLabel} onNext={go} onEmail={onEmail} level={level} levelLabel={levelLabel} minutes={minutes} whenLabel={whenLabel} arabic={splash?.arabic ?? "قُرْآن"} />
+                <Screen ui={ui} locale={locale} opening={direct && index === 0} onFirstTap={onFirstTap} onEarned={setEarned} onBottomTint={setBottomTint} step={step} answers={answers} setAnswer={setAnswer} time={time} setTime={setTime} goalDateLabel={goalDateLabel} onNext={go} onEmail={onEmail} level={level} levelLabel={levelLabel} minutes={minutes} whenLabel={whenLabel} arabic={splash?.arabic ?? "قُرْآن"} />
               )}
             </motion.div>
           </AnimatePresence>
@@ -253,11 +273,11 @@ function EdgeStrips({ top, bottom }: { top: string; bottom: string }) {
 /* ------------------------------------------------------------------ */
 /* Screen router                                                        */
 
-function Screen(props: { ui: CmUi; locale: CmLocale; onEarned: (e: Earned) => void; onBottomTint: (c: string | null) => void; step: CmStep; answers: Answers; setAnswer: (id: string, values: string[]) => void; time: TimeChoice | null; setTime: (t: TimeChoice) => void; goalDateLabel: string | null; onNext: () => void; onEmail: (email: string) => void; level: number; levelLabel: string; minutes: number; whenLabel: string; arabic: string }) {
+function Screen(props: { ui: CmUi; locale: CmLocale; opening: boolean; onFirstTap: () => void; onEarned: (e: Earned) => void; onBottomTint: (c: string | null) => void; step: CmStep; answers: Answers; setAnswer: (id: string, values: string[]) => void; time: TimeChoice | null; setTime: (t: TimeChoice) => void; goalDateLabel: string | null; onNext: () => void; onEmail: (email: string) => void; level: number; levelLabel: string; minutes: number; whenLabel: string; arabic: string }) {
   const { step, onNext } = props;
   switch (step.type) {
     case "splash": return <SplashScreen step={step} onDone={onNext} />;
-    case "welcome": return <WelcomeScreen step={step} onNext={onNext} />;
+    case "welcome": return <WelcomeScreen step={step} onNext={() => { props.onFirstTap(); onNext(); }} />;
     case "question": return <QuestionScreen ui={props.ui} cont={props.ui.continue} step={step} selected={props.answers[step.id] ?? []} onChange={(v) => props.setAnswer(step.id, v)} onNext={onNext} />;
     case "chart": return <ChartScreen cont={props.ui.continue} step={step} onNext={onNext} />;
     case "time": return <TimeScreen cont={props.ui.continue} step={step} choice={props.time} onChoose={props.setTime} goalDateLabel={props.goalDateLabel} onNext={onNext} />;
@@ -265,7 +285,7 @@ function Screen(props: { ui: CmUi; locale: CmLocale; onEarned: (e: Earned) => vo
     case "social": return <SocialScreen cont={props.ui.continue} step={step} onNext={onNext} />;
     case "loader": return <LoaderScreen step={step} onDone={onNext} />;
     case "plan": return <PlanScreen step={step} minutes={props.minutes} whenLabel={props.whenLabel} goalDateLabel={props.goalDateLabel} level={props.level} levelLabel={props.levelLabel} arabic={props.arabic} onNext={onNext} />;
-    case "lesson": return <LessonScreen ui={props.ui} locale={props.locale} step={step} onNext={onNext} onEarned={props.onEarned} onBottomTint={props.onBottomTint} />;
+    case "lesson": return <LessonScreen ui={props.ui} locale={props.locale} opening={props.opening} onFirstTap={props.onFirstTap} step={step} onNext={onNext} onEarned={props.onEarned} onBottomTint={props.onBottomTint} />;
     case "bell": return <BellScreen step={step} onNext={onNext} />;
     default: return null;
   }
@@ -622,7 +642,14 @@ const OK_SOFT = "#E9F9EC";
 const BAD_RED = "#D93A3A";
 const BAD_SOFT = "#FDEEEE";
 
-function LessonScreen({ ui, locale, step, onNext, onEarned, onBottomTint }: { ui: CmUi; locale: CmLocale; step: Step<"lesson">; onNext: () => void; onEarned: (e: Earned) => void; onBottomTint: (c: string | null) => void }) {
+/**
+ * A tap made before the page has finished waking up would be lost, on the screen where it matters
+ * most. This tiny script, part of the page itself, remembers it; the lesson answers it on arrival.
+ */
+type EarlyTap = Window & { __cmReady?: boolean; __cmTap?: string };
+const EARLY_TAP_JS = `document.addEventListener("click",function(e){var b=!window.__cmReady&&e.target.closest&&e.target.closest("[data-choice]");if(b){window.__cmTap=b.getAttribute("data-choice");b.style.outline="2px solid ${P.purple}"}},true)`;
+
+function LessonScreen({ ui, locale, opening, onFirstTap, step, onNext, onEarned, onBottomTint }: { ui: CmUi; locale: CmLocale; /** The lesson is the very first screen of the visit. */ opening: boolean; onFirstTap: () => void; step: Step<"lesson">; onNext: () => void; onEarned: (e: Earned) => void; onBottomTint: (c: string | null) => void }) {
   const reduce = useReducedMotion();
   const L = ui.lesson;
   const cards = step.cards;
@@ -649,6 +676,7 @@ function LessonScreen({ ui, locale, step, onNext, onEarned, onBottomTint }: { ui
 
   const choose = (c: string) => {
     if (picked !== null || !card) return;
+    if (opening) onFirstTap();
     setPicked(c);
     if (c === card.fr) {
       fx.correct();
@@ -663,6 +691,17 @@ function LessonScreen({ ui, locale, step, onNext, onEarned, onBottomTint }: { ui
       setXp((x) => x + 5);
     }
   };
+  useEffect(() => {
+    if (!opening) return;
+    const w = window as EarlyTap;
+    w.__cmReady = true;
+    const early = w.__cmTap;
+    delete w.__cmTap;
+    if (!early) return;
+    document.querySelectorAll<HTMLElement>("[data-choice]").forEach((b) => { b.style.outline = ""; });
+    choose(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const next = () => {
     fx.next();
     setPicked(null);
@@ -738,22 +777,31 @@ function LessonScreen({ ui, locale, step, onNext, onEarned, onBottomTint }: { ui
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pb-44 pt-4">
-        {/* Progress: one segment per word, XP on the trailing edge */}
-        <div className="flex items-center gap-4">
+        {opening && <script dangerouslySetInnerHTML={{ __html: EARLY_TAP_JS }} />}
+        {/* First screen of the visit: whose page this is, and the way in for members */}
+        {opening && i === 0 && (
+          <div className="mb-4 flex items-center justify-between">
+            <span className="font-display text-[1.5rem] font-semibold lowercase leading-none" style={{ color: P.purple, letterSpacing: "-0.01em" }}>quranlab</span>
+            <a href="/auth/login" className="-my-2 -mr-2 flex h-11 items-center px-2 text-[0.875rem] font-semibold" style={{ color: P.soft }}>{L.signin}</a>
+          </div>
+        )}
+        {/* Progress: one segment per word, XP on the trailing edge. Not on the opening word: nothing
+            is started yet, and the three answers must fit on a small phone. */}
+        {!(opening && i === 0) && <div className="flex items-center gap-4">
           <div className="flex flex-1 gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={cards.length} aria-valuenow={i + (answered ? 1 : 0)}>
             {cards.map((_, k) => <span key={k} className="h-2 flex-1 rounded-full" style={{ background: k < i || (k === i && answered) ? P.purple : "#EDEDED", transition: "background-color .25s ease-out" }} />)}
           </div>
           <span className="flex items-center gap-1 text-[0.9375rem] font-bold" style={{ color: P.text }}>
             <Icon name="sparkles" size={17} strokeWidth={2.4} duo className="text-[#6967FB]" /><CountUp value={xp} duration={450} />
           </span>
-        </div>
+        </div>}
 
-        <div className="mt-6">
-          <KojiSays size={64} mascot={<OnboardingMascot phase="question" replayKey={okReplay} />}>
+        <div className={opening && i === 0 ? "" : "mt-6"}>
+          <KojiSays size={64} mascot={<OnboardingMascot phase="question" replayKey={okReplay} still={opening ? "/koji-still.png" : undefined} />}>
             {i === 0 ? (
               <>
-                <h1 className="font-heading text-[1.125rem] font-bold leading-snug" style={{ color: P.text, textWrap: "balance" as never }}>{rich(step.headline)}</h1>
-                {step.sub && <p className="mt-1 text-[0.8125rem] leading-snug" style={{ color: P.muted }}>{step.sub}</p>}
+                <h1 className="font-heading text-[1.125rem] font-bold leading-snug" style={{ color: P.text, textWrap: "balance" as never }}>{rich(opening && inFatiha ? L.firstAsk : step.headline)}</h1>
+                {step.sub && <p className="mt-1 text-[0.8125rem] leading-snug" style={{ color: P.muted }}>{opening && inFatiha && cards.length === 3 ? L.firstSub : step.sub}</p>}
               </>
             ) : (
               <h1 className="font-heading text-[1.125rem] font-bold leading-snug" style={{ color: P.text }}>{L.askNext}</h1>
@@ -795,7 +843,7 @@ function LessonScreen({ ui, locale, step, onNext, onEarned, onBottomTint }: { ui
             const right = answered && c === card.fr;
             const wrong = answered && c === picked && c !== card.fr;
             return (
-              <motion.button key={`${i}-${c}`} type="button" disabled={answered} whileTap={reduce || answered ? undefined : { scale: 0.98 }} onClick={() => choose(c)} className="flex select-none items-center gap-3 px-4 text-left text-[1rem]"
+              <motion.button key={`${i}-${c}`} type="button" data-choice={c} disabled={answered} whileTap={reduce || answered ? undefined : { scale: 0.98 }} onClick={() => choose(c)} className="flex select-none items-center gap-3 px-4 text-left text-[1rem]"
                 style={{
                   minHeight: 60, borderRadius: 16, color: P.text, fontWeight: right ? 600 : 500,
                   background: right ? "#F1FBF3" : wrong ? "#FEF5F5" : "#fff",

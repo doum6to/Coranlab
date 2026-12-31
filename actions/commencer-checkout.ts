@@ -8,6 +8,7 @@ import { getCommencerContent } from "@/lib/commencer-content";
 import { COMMENCER_EN } from "@/lib/commencer-en";
 import { isPaywallCurrency, type PaywallCurrency } from "@/lib/geo-currency";
 import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
+import { getWelcomeTest, visitorSide } from "@/lib/welcome-test";
 import { noteCheckoutStarted } from "@/lib/checkout-reminder";
 import { captureFunnelLead } from "@/actions/funnel-lead";
 
@@ -28,6 +29,7 @@ async function sessionParams(email: string | undefined, locale: Locale, currency
   // Price test: this visitor's side decides the amount, here on the server.
   const test = await getPriceTest();
   const variant = visitorVariant();
+  const welcome = (await getWelcomeTest()).mode === "test" ? visitorSide() : null;
   const amountCents = priceFor(paywall.amountCents, test, variant);
   // FR flow lives at /commencer, the English one at /start.
   const base = locale === "fr" ? "/commencer" : "/start";
@@ -47,7 +49,7 @@ async function sessionParams(email: string | undefined, locale: Locale, currency
         unit_amount: amountCents,
       },
     }],
-    metadata: { ...tiktokClickMeta(), productType: "course", hasApp: "true", offer: "commencer", plan: "lifetime", locale, currency, ...(test.enabled ? { price_variant: variant } : {}) },
+    metadata: { ...tiktokClickMeta(), productType: "course", hasApp: "true", offer: "commencer", plan: "lifetime", locale, currency, ...(test.enabled ? { price_variant: variant } : {}), ...(welcome ? { welcome } : {}) },
   };
   return { params, doneUrl, base };
 }

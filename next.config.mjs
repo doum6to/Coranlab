@@ -1,4 +1,12 @@
+import { existsSync, readFileSync } from "node:fs";
+
 import bundleAnalyzer from "@next/bundle-analyzer";
+
+// The animation engine (Rive) is served from public/animations and must be the exact version of
+// the library. After an upgrade: copy node_modules/@rive-app/canvas/rive.wasm under the new name.
+const riveVersion = JSON.parse(readFileSync("node_modules/@rive-app/canvas/package.json", "utf8")).version;
+const riveWasm = `/animations/rive-${riveVersion}.wasm`;
+if (!existsSync(`public${riveWasm}`)) throw new Error(`Missing public${riveWasm}: copy node_modules/@rive-app/canvas/rive.wasm there.`);
 
 const withBundleAnalyzer = bundleAnalyzer({
   enabled: process.env.ANALYZE === "true",
@@ -8,6 +16,7 @@ const withBundleAnalyzer = bundleAnalyzer({
 // font stylesheet is compiled afresh and matches the classes in the pages.
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { RIVE_WASM_URL: riveWasm },
   // Enables instrumentation.ts (runs the DB security lockdown at server start).
   experimental: { instrumentationHook: true },
   // Image optimization: prefer AVIF, fallback WebP

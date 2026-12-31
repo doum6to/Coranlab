@@ -7,7 +7,8 @@ import {
   Layout,
   useRive,
 } from "@rive-app/react-canvas";
-import { useEffect, useState } from "react";
+import "@/lib/rive-runtime";
+import { useCallback, useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -61,6 +62,8 @@ type QuestionMascotProps = {
    *  replays it on the live Rive instance. */
   replayKey?: number;
   className?: string;
+  /** Called once, when the first frame is drawn. */
+  onDrawn?: () => void;
 };
 
 /**
@@ -70,13 +73,20 @@ type QuestionMascotProps = {
  * scrubs "yup" back to frame 0 and plays it again in place, so
  * there is no canvas remount and no white flash between clicks.
  */
-const QuestionMascot = ({ replayKey, className }: QuestionMascotProps) => {
+const QuestionMascot = ({ replayKey, className, onDrawn }: QuestionMascotProps) => {
   const { rive, RiveComponent } = useRive({
     src: "/animations/okok_clear.riv",
     autoplay: true,
     animations: ["yup"],
     layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
   });
+
+  useEffect(() => {
+    if (!rive || !onDrawn) return;
+    const handler = () => { rive.off(EventType.Advance, handler); onDrawn(); };
+    rive.on(EventType.Advance, handler);
+    return () => rive.off(EventType.Advance, handler);
+  }, [rive, onDrawn]);
 
   // Kick "yup" into playing state as soon as rive is ready. useRive's
   // `autoplay: true` isn't always honored when `animations` is set
@@ -143,6 +153,9 @@ type OnboardingMascotProps = {
   phase?: MascotPhase;
   replayKey?: number;
   onPlayStart?: () => void;
+  /** Picture of Koji shown from the first instant, until his animation is drawn ("question" phase). */
+  still?: string;
+  onDrawn?: () => void;
 };
 
 const OnboardingMascotInner = ({
@@ -150,6 +163,7 @@ const OnboardingMascotInner = ({
   phase = "intro",
   replayKey,
   onPlayStart,
+  onDrawn,
 }: OnboardingMascotProps) => {
   return (
     <div className={cn("relative h-full w-full", className)}>
@@ -161,6 +175,7 @@ const OnboardingMascotInner = ({
       ) : (
         <QuestionMascot
           replayKey={replayKey}
+          onDrawn={onDrawn}
           className="absolute inset-0"
         />
       )}
@@ -177,6 +192,17 @@ export const OnboardingMascot = (props: OnboardingMascotProps) => {
   useEffect(() => {
     setMounted(true);
   }, []);
+  const [drawn, setDrawn] = useState(false);
+  const onDrawn = useCallback(() => setDrawn(true), []);
+  if (props.still) {
+    return (
+      <div className={cn("relative h-full w-full", props.className)}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {!drawn && <img src={props.still} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full" />}
+        {mounted && <OnboardingMascotInner {...props} className="absolute inset-0" onDrawn={onDrawn} />}
+      </div>
+    );
+  }
   if (!mounted) {
     return (
       <div className={cn("relative h-full w-full", props.className)} />

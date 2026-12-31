@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Alignment, Fit, Layout, useRive } from "@rive-app/react-canvas";
+import "@/lib/rive-runtime";
 import {
   Baby, Bell, Book, BookOpen, Bookmark, Calendar, CalendarCheck, Check as CheckIcon, Clock, Coffee, CreditCard, Flag, Ghost,
   GraduationCap, Hand, HeartHandshake, Heart, Hourglass, Instagram, Landmark, Laptop, Layers, Mail, MessageCircle, Moon, MoonStar,

@@ -7,6 +7,7 @@ import {
   Alignment,
   EventType,
 } from "@rive-app/react-canvas";
+import "@/lib/rive-runtime";
 import { useState, useEffect, useRef } from "react";
 
 import { useT } from "@/lib/i18n/use-t";

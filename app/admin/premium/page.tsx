@@ -52,6 +52,7 @@ import { AnalyticsPanel } from "./analytics-panel";
 import { RetentionPanel } from "./retention-panel";
 import { TikTokPanel } from "./tiktok-panel";
 import { PriceTestPanel } from "./price-test-panel";
+import { WelcomeTestPanel } from "./welcome-test-panel";
 import { CheckoutReminderCard } from "./checkout-reminder-card";
 import { ExerciseAuditPanel } from "./exercise-audit-panel";
 import { CommencerFunnelPanel } from "./commencer-funnel-panel";
@@ -384,7 +385,7 @@ const AdminPremiumPage = async () => {
             {
               key: "cm-funnel",
               label: "Tunnel /commencer (étapes)",
-              node: <div className="space-y-8"><PriceTestPanel /><CheckoutReminderCard /><CommencerFunnelPanel /></div>,
+              node: <div className="space-y-8"><WelcomeTestPanel /><PriceTestPanel /><CheckoutReminderCard /><CommencerFunnelPanel /></div>,
             },
             {
               key: "pending",

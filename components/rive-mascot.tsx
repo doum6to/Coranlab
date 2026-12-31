@@ -7,6 +7,7 @@ import {
   Layout,
   useRive,
 } from "@rive-app/react-canvas";
+import "@/lib/rive-runtime";
 import { useEffect, useState } from "react";
 
 import { cn } from "@/lib/utils";

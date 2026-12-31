@@ -15,8 +15,15 @@ export async function middleware(request: NextRequest) {
     assigned = Math.random() < 0.5 ? "A" : "B";
     request.cookies.set("ql_pv", assigned);
   }
+  // Test of the first screen (lib/welcome-test.ts): drawn separately, so the two tests stay independent.
+  let welcome: string | null = null;
+  if (onboarding && !request.cookies.get("ql_wv")) {
+    welcome = Math.random() < 0.5 ? "A" : "B";
+    request.cookies.set("ql_wv", welcome);
+  }
   const response = await updateSession(request);
   if (assigned) response.cookies.set("ql_pv", assigned, { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax" });
+  if (welcome) response.cookies.set("ql_wv", welcome, { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax" });
   return response;
 }
 

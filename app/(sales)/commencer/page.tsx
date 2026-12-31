@@ -7,6 +7,7 @@ import { currencyForCountry } from "@/lib/geo-currency";
 import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 import { RESUME_EMAIL_COOKIE } from "@/lib/checkout-resume";
 import { getCommencerContent } from "@/lib/commencer-content";
+import { getWelcomeTest, welcomeFor } from "@/lib/welcome-test";
 
 import { CommencerOnboarding } from "./onboarding";
 
@@ -21,8 +22,9 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function CommencerPage({ searchParams }: { searchParams?: { step?: string } }) {
-  const [base, test] = await Promise.all([getCommencerContent(), getPriceTest()]);
+export default async function CommencerPage({ searchParams }: { searchParams?: { step?: string; accueil?: string } }) {
+  const [base, test, welcomeTest] = await Promise.all([getCommencerContent(), getPriceTest(), getWelcomeTest()]);
+  const welcome = welcomeFor(welcomeTest, base.steps, searchParams);
   // Price test: the paywall shows the price of this visitor's side (see lib/price-test.ts).
   const variant = visitorVariant();
   // Back from the reminder e-mail: the address is already known (set by /api/leads/resume).
@@ -30,8 +32,8 @@ export default async function CommencerPage({ searchParams }: { searchParams?: {
   const content = { ...base, paywall: { ...base.paywall, amountCents: priceFor(base.paywall.amountCents, test, variant) } };
   return (
     <>
-      <RivePreloads />
-      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} priceVariant={test.enabled ? variant : null} initialStep={searchParams?.step} initialEmail={resumeEmail} />
+      {!welcome.direct && <RivePreloads />}
+      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} welcome={welcome} priceVariant={test.enabled ? variant : null} initialStep={searchParams?.step} initialEmail={resumeEmail} />
     </>
   );
 }

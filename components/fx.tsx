@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Alignment, EventType, Fit, Layout, useRive, useStateMachineInput } from "@rive-app/react-canvas";
+import "@/lib/rive-runtime";
 import { Volume2, VolumeX } from "lucide-react";
 
 /* ------------------------------------------------------------------ */

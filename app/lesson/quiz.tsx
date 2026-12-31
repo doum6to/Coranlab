@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition, useEffect, useRef, type ReactNode } from "react";
 import { useAudio, useWindowSize } from "react-use";
 import { useRive, Layout, Fit, Alignment } from "@rive-app/react-canvas";
+import "@/lib/rive-runtime";
 
 const Confetti = dynamic(() => import("react-confetti"), { ssr: false });
 

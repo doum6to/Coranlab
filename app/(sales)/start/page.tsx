@@ -8,6 +8,7 @@ import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 import { RESUME_EMAIL_COOKIE } from "@/lib/checkout-resume";
 import { LocaleProvider } from "@/components/i18n/locale-provider";
 import { COMMENCER_EN } from "@/lib/commencer-en";
+import { getWelcomeTest, welcomeFor } from "@/lib/welcome-test";
 
 import { CommencerOnboarding } from "../commencer/onboarding";
 
@@ -23,17 +24,18 @@ export const metadata: Metadata = {
 };
 
 /** English onboarding + lifetime paywall at /start (static content, no upsells). */
-export default async function CommencerEnPage({ searchParams }: { searchParams?: { step?: string } }) {
+export default async function CommencerEnPage({ searchParams }: { searchParams?: { step?: string; accueil?: string } }) {
   // Price test: the paywall shows the price of this visitor's side (see lib/price-test.ts).
-  const test = await getPriceTest();
+  const [test, welcomeTest] = await Promise.all([getPriceTest(), getWelcomeTest()]);
+  const welcome = welcomeFor(welcomeTest, COMMENCER_EN.steps, searchParams);
   const variant = visitorVariant();
   // Back from the reminder e-mail: the address is already known (set by /api/leads/resume).
   const resumeEmail = cookies().get(RESUME_EMAIL_COOKIE)?.value || undefined;
   const content = { ...COMMENCER_EN, paywall: { ...COMMENCER_EN.paywall, amountCents: priceFor(COMMENCER_EN.paywall.amountCents, test, variant) } };
   return (
     <LocaleProvider locale="en">
-      <RivePreloads />
-      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} priceVariant={test.enabled ? variant : null} locale="en" initialStep={searchParams?.step} initialEmail={resumeEmail} />
+      {!welcome.direct && <RivePreloads />}
+      <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} welcome={welcome} priceVariant={test.enabled ? variant : null} locale="en" initialStep={searchParams?.step} initialEmail={resumeEmail} />
     </LocaleProvider>
   );
 }

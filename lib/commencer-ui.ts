@@ -19,6 +19,7 @@ export const CM_UI = {
     } as Record<string, string>,
     reactGeneric: ["Bien noté !", "Parfait.", "Merci, je m'en souviens."],
     lesson: {
+      firstAsk: "Tu récites ce mot dans ta prière. **Que veut-il dire ?**", firstSub: "3 mots, moins d'une minute.", signin: "Se connecter",
       askNext: "Et celui-ci ?", answers: "Réponses", listen: "Écouter",
       right: "Exact !", almost: "Presque !", answerWas: "Réponse :",
       inFatiha: "Al-Fatiha, verset {n}", totalXp: "Total XP", xp: "XP",
@@ -44,6 +45,7 @@ export const CM_UI = {
     } as Record<string, string>,
     reactGeneric: ["Got it!", "Perfect.", "Thanks, I'll remember that."],
     lesson: {
+      firstAsk: "You say this word in your prayer. **What does it mean?**", firstSub: "3 words, under a minute.", signin: "Sign in",
       askNext: "And this one?", answers: "Answers", listen: "Listen",
       right: "Correct!", almost: "Almost!", answerWas: "Answer:",
       inFatiha: "Al-Fatiha, verse {n}", totalXp: "Total XP", xp: "XP",
@@ -69,6 +71,7 @@ export const CM_UI = {
     } as Record<string, string>,
     reactGeneric: ["¡Anotado!", "Perfecto.", "Gracias, lo recordaré."],
     lesson: {
+      firstAsk: "Recitas esta palabra en tu oración. **¿Qué significa?**", firstSub: "3 palabras, menos de un minuto.", signin: "Iniciar sesión",
       askNext: "¿Y esta?", answers: "Respuestas", listen: "Escuchar",
       right: "¡Correcto!", almost: "¡Casi!", answerWas: "Respuesta:",
       inFatiha: "Al-Fatiha, versículo {n}", totalXp: "XP total", xp: "XP",

@@ -16,6 +16,8 @@ const fixedRecently = () => Date.now() - new Date(TRACKING_FIXED + "T00:00:00Z")
 type PayRow = { browser: string; opened: number; shown: number; failed: number; hosted: number };
 const BROWSERS: Record<string, string> = { tiktok: "Dans TikTok", instagram: "Dans Instagram ou Facebook", other: "Autre navigateur" };
 /** Unique visitors at the four moments of the onboarding. */
+/** The steps come in another order on the direct welcome (lib/welcome-test.ts): it has its own table. */
+const DIRECT = sql.raw("' · accueil direct'");
 type Stage = { started: number; paywall: number; checkout: number; buy: number };
 
 const LABELS: Record<string, string> = {
@@ -55,18 +57,19 @@ export async function CommencerFunnelPanel() {
     // One line per step, wherever it sat: a step moved in the admin keeps its visitors together,
     // and is listed at its latest position.
     const res: any = await db.execute(sql`
-      SELECT path,
+      SELECT path || CASE WHEN split_part(meta, '|', 3) = 'B' THEN ${DIRECT} ELSE '' END AS path,
         (array_agg(split_part(meta, '|', 1) ORDER BY created_at DESC))[1] || '|' || split_part(meta, '|', 2) AS meta,
         COUNT(DISTINCT session_id) FILTER (WHERE created_at > now() - interval '7 days')::int AS d7,
         COUNT(DISTINCT session_id)::int AS d30
       FROM analytics_event
       WHERE event = 'cm_step' AND created_at > ${SINCE} AND meta LIKE '%|%'
-      GROUP BY path, split_part(meta, '|', 2);
+      GROUP BY 1, split_part(meta, '|', 2);
     `);
     rows = ((res?.rows ?? res ?? []) as any[]).map((r) => ({ path: r.path || "?", meta: r.meta, d7: Number(r.d7) || 0, d30: Number(r.d30) || 0 }));
 
     const ex: any = await db.execute(sql`
-      SELECT path,
+      WITH direct AS (SELECT DISTINCT session_id FROM analytics_event WHERE event = 'cm_step' AND created_at > ${SINCE} AND split_part(meta, '|', 3) = 'B')
+      SELECT path || CASE WHEN session_id IN (SELECT session_id FROM direct WHERE session_id IS NOT NULL) OR (event = 'purchase' AND meta LIKE '%"welcome":"B"%') THEN ${DIRECT} ELSE '' END AS path,
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start' AND created_at > now() - interval '7 days')::int AS checkout7,
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start')::int AS checkout30,
         COUNT(*) FILTER (WHERE event = 'purchase' AND created_at > now() - interval '7 days')::int AS buy7,
@@ -74,7 +77,7 @@ export async function CommencerFunnelPanel() {
       FROM analytics_event
       WHERE event IN ('cm_checkout_start', 'purchase') AND path IN ('/commencer', '/start')
         AND created_at > ${SINCE}
-      GROUP BY path;
+      GROUP BY 1;
     `);
     for (const r of (ex?.rows ?? ex ?? []) as any[]) {
       extra[r.path] = { checkout7: Number(r.checkout7) || 0, checkout30: Number(r.checkout30) || 0, buy7: Number(r.buy7) || 0, buy30: Number(r.buy30) || 0 };
@@ -85,8 +88,8 @@ export async function CommencerFunnelPanel() {
       SELECT
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND created_at > now() - interval '7 days')::int AS started7,
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step')::int AS started30,
-        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND meta LIKE '%|paywall' AND created_at > now() - interval '7 days')::int AS paywall7,
-        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND meta LIKE '%|paywall')::int AS paywall30,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND split_part(meta, '|', 2) = 'paywall' AND created_at > now() - interval '7 days')::int AS paywall7,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND split_part(meta, '|', 2) = 'paywall')::int AS paywall30,
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start' AND created_at > now() - interval '7 days')::int AS checkout7,
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start')::int AS checkout30,
         COUNT(*) FILTER (WHERE event = 'purchase' AND created_at > now() - interval '7 days')::int AS buy7,
@@ -104,7 +107,7 @@ export async function CommencerFunnelPanel() {
     const perDay: any = await db.execute(sql`
       SELECT to_char(date_trunc('day', created_at), 'YYYY-MM-DD') AS day,
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step')::int AS started,
-        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND meta LIKE '%|paywall')::int AS paywall,
+        COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND split_part(meta, '|', 2) = 'paywall')::int AS paywall,
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start')::int AS checkout,
         COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy
       FROM analytics_event

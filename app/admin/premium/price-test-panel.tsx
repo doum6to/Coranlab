@@ -3,24 +3,10 @@
 import { useEffect, useState } from "react";
 
 import { getPriceTestState, updatePriceTest, type PriceSide, type PriceTestState } from "@/actions/price-test";
+import { chanceBAbove, revenueStat } from "@/lib/ab-stats";
 
 const euro = (n: number) => n.toLocaleString("fr-FR", { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const pct = (n: number, base: number) => (base > 0 ? `${((n / base) * 100).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %` : "–");
-
-/** How likely it is that B really earns more per visitor than A, from 0 to 1 (normal approximation). */
-function chanceThatBWins(a: PriceSide, b: PriceSide): number {
-  const stat = (s: PriceSide) => {
-    const rate = s.purchases / s.views;
-    const basket = s.purchases > 0 ? s.revenue / s.purchases : 0;
-    return { mean: rate * basket, variance: (rate * (1 - rate) * basket * basket) / s.views };
-  };
-  const [x, y] = [stat(a), stat(b)];
-  const z = (y.mean - x.mean) / Math.sqrt(x.variance + y.variance || 1);
-  // Zelen and Severo's approximation of the normal distribution.
-  const t = 1 / (1 + 0.2316419 * Math.abs(z));
-  const tail = 0.3989423 * Math.exp((-z * z) / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
-  return z > 0 ? 1 - tail : tail;
-}
 
 /**
  * Price test of the onboarding paywall: half of the visitors see the usual price, half the
@@ -55,7 +41,7 @@ export function PriceTestPanel() {
   ] : [];
   const perVisitor = (s: PriceSide) => (s.views > 0 ? s.revenue / s.views : 0);
   const enough = !!results && results.A.views >= 100 && results.B.views >= 100 && results.A.purchases + results.B.purchases >= 20;
-  const chanceB = enough && results ? chanceThatBWins(results.A, results.B) : 0.5;
+  const chanceB = enough && results ? chanceBAbove(revenueStat(results.A.purchases, results.A.revenue, results.A.views), revenueStat(results.B.purchases, results.B.revenue, results.B.views)) : 0.5;
   const lead = chanceB >= 0.5 ? { name: "B", chance: chanceB } : { name: "A", chance: 1 - chanceB };
 
   return (
