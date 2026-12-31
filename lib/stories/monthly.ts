@@ -1,7 +1,7 @@
 import "server-only";
-import crypto from "crypto";
 import type Stripe from "stripe";
 
+import { signText, verifyText } from "@/lib/signing";
 import { getResend } from "@/lib/email/resend";
 import { stripe } from "@/lib/stripe";
 import { STORIES, euros } from "@/lib/stories/config";
@@ -14,20 +14,18 @@ import { STORIES, euros } from "@/lib/stories/config";
  * A supporter stops it from a page of this site, reached by a signed link: the link is in the
  * confirmation e-mail, and can be sent again to the address used for the payment.
  */
-const SECRET = process.env.LEAD_UNSUB_SECRET || process.env.CRON_SECRET || "quranlab-leads-unsub";
+const FALLBACK = "quranlab-leads-unsub";
 const SUB_ID = /^sub_[A-Za-z0-9]+$/;
 
 const siteBase = () => (process.env.NEXT_PUBLIC_APP_URL || "https://www.quranlab.app").replace(/\/$/, "");
 
 export function signMonthly(subscriptionId: string): string {
-  return crypto.createHmac("sha256", SECRET).update(`stories-monthly:${subscriptionId}`).digest("hex").slice(0, 32);
+  return signText(`stories-monthly:${subscriptionId}`, FALLBACK);
 }
 
 export function verifyMonthly(subscriptionId: unknown, key: unknown): subscriptionId is string {
   if (typeof subscriptionId !== "string" || typeof key !== "string" || !SUB_ID.test(subscriptionId)) return false;
-  const a = Buffer.from(signMonthly(subscriptionId));
-  const b = Buffer.from(key);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return verifyText(`stories-monthly:${subscriptionId}`, key, FALLBACK);
 }
 
 /** The page where this monthly support can be stopped. Only our e-mails carry this link. */

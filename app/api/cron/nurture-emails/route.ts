@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { and, eq, lte, isNotNull } from "drizzle-orm";
+import { and, asc, eq, gte, lte } from "drizzle-orm";
 
 import db from "@/db/drizzle";
 import { funnelLead, coursePurchase } from "@/db/schema";
+import { isCronCall } from "@/lib/cron-auth";
 import { getLeadMagnetContent } from "@/lib/lead-magnet-content";
 import { sendNurtureEmail } from "@/lib/email/send-lead-emails";
 import { ensureLeadTable } from "@/actions/lead-magnet";
@@ -13,6 +14,14 @@ export const maxDuration = 60;
 
 const DAY_MS = 86_400_000;
 const BATCH = 200;
+/**
+ * A message this late is not sent any more: the sequence says "yesterday you received…". It also
+ * keeps the first run after a long stop from writing to everyone who ever left an address.
+ */
+const MAX_LATE_DAYS = 7;
+/** The mail service accepts only a few messages per second, and a run has 60 seconds. */
+const GAP_MS = 550;
+const BUDGET_MS = 50_000;
 
 /**
  * Daily drip: sends the next nurture email to leads whose `nurtureNextAt` is due
@@ -21,8 +30,7 @@ const BATCH = 200;
  * reschedules (or clears) `nurtureNextAt`.
  */
 export async function GET(req: Request) {
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronCall(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -32,6 +40,7 @@ export async function GET(req: Request) {
     console.error("[cron/nurture] ensure table failed:", e);
   }
 
+  const startedAt = Date.now();
   // Unfinished payments of the onboarding: one reminder each, independent of the drip below.
   const checkout = await runCheckoutReminders("schedule");
 
@@ -49,14 +58,16 @@ export async function GET(req: Request) {
       .from(funnelLead)
       .where(
         and(
-          isNotNull(funnelLead.nurtureNextAt),
           lte(funnelLead.nurtureNextAt, now),
+          gte(funnelLead.nurtureNextAt, new Date(now.getTime() - MAX_LATE_DAYS * DAY_MS)),
           eq(funnelLead.unsubscribed, false),
         ),
       )
+      .orderBy(asc(funnelLead.nurtureNextAt))
       .limit(BATCH);
 
     for (const lead of due) {
+      if (Date.now() - startedAt > BUDGET_MS) break; // the others are first in line tomorrow
       const step = lead.nurtureStep ?? 0;
 
       // No more steps configured → stop this lead.
@@ -82,6 +93,7 @@ export async function GET(req: Request) {
         continue;
       }
 
+      await new Promise((r) => setTimeout(r, GAP_MS));
       const current = steps[step];
       const res = await sendNurtureEmail(
         lead.email,

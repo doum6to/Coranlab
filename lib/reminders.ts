@@ -1,5 +1,4 @@
 import "server-only";
-import crypto from "crypto";
 import { eq, inArray, sql } from "drizzle-orm";
 import webpush from "web-push";
 
@@ -8,6 +7,7 @@ import { pushSubscription, reminderPref, userProgress } from "@/db/schema";
 import { ensureDbLockdown } from "@/lib/db-security";
 import { getResend } from "@/lib/email/resend";
 import { buildEmail, buttonHtml, escapeHtml, fineHtml } from "@/lib/email/templates/_shell";
+import { signText, verifyText } from "@/lib/signing";
 import { daysBetween, getToday } from "@/lib/streak-utils";
 
 /**
@@ -21,7 +21,7 @@ import { daysBetween, getToday } from "@/lib/streak-utils";
  */
 
 const BASE = () => process.env.NEXT_PUBLIC_APP_URL || "https://www.quranlab.app";
-const SECRET = process.env.LEAD_UNSUB_SECRET || process.env.CRON_SECRET || "quranlab-reminders";
+const FALLBACK = "quranlab-reminders";
 
 export type ReminderLocale = "fr" | "en" | "es";
 const asLocale = (l: string | null | undefined): ReminderLocale => (l === "en" || l === "es" ? l : "fr");
@@ -139,12 +139,9 @@ export async function pushToUser(userId: string, payload: { title: string; body:
 /* ------------------------------------------------------------------ */
 /* Opt-out link of the e-mails                                          */
 
-const sign = (userId: string) => crypto.createHmac("sha256", SECRET).update(`reminder:${userId}`).digest("hex").slice(0, 32);
+const sign = (userId: string) => signText(`reminder:${userId}`, FALLBACK);
 export function verifyReminderToken(userId: string, token: string): boolean {
-  if (!userId || !token) return false;
-  const a = Buffer.from(sign(userId));
-  const b = Buffer.from(token);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return !!userId && !!token && verifyText(`reminder:${userId}`, token, FALLBACK);
 }
 const optOutUrl = (userId: string) => `${BASE()}/api/reminders/unsubscribe?u=${encodeURIComponent(userId)}&t=${sign(userId)}`;
 
@@ -190,6 +187,9 @@ function emailHtml(copy: Copy, userId: string, locale: ReminderLocale): string {
 const EMAIL_DAYS = [1, 3, 7];
 const LAST_DAY = 7;
 const BATCH = 400;
+/** The mail service accepts only a few messages per second, and a run has 60 seconds. */
+const EMAIL_GAP_MS = 550;
+const EMAIL_BUDGET_MS = 45_000;
 
 export async function runDailyReminders(): Promise<{ learners: number; emails: number; pushes: number }> {
   await ensureReminderTables();
@@ -224,6 +224,8 @@ export async function runDailyReminders(): Promise<{ learners: number; emails: n
 
   let sentEmails = 0;
   let sentPushes = 0;
+  const startedAt = Date.now();
+  let lastEmailAt = 0;
   const from = process.env.RESEND_FROM_EMAIL || "Quranlab <contact@quranlab.app>";
   for (const r of due) {
     const pref = prefs.get(r.userId);
@@ -237,7 +239,10 @@ export async function runDailyReminders(): Promise<{ learners: number; emails: n
     }
 
     const to = emails.get(r.userId);
-    if (to) {
+    if (to && Date.now() - startedAt < EMAIL_BUDGET_MS) {
+      const wait = lastEmailAt + EMAIL_GAP_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      lastEmailAt = Date.now();
       try {
         const res = await getResend().emails.send({
           from,

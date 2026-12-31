@@ -1,26 +1,20 @@
 import "server-only";
-import crypto from "crypto";
+
+import { signText, verifyText } from "@/lib/signing";
 
 /**
  * Stateless unsubscribe tokens for lead emails. We sign the (lowercased) email
- * with an HMAC so the unsubscribe link needs no per-lead token stored in the DB
- * and can't be forged. Falls back to CRON_SECRET, then a constant, so it always
- * works even if a dedicated secret isn't set.
+ * with an HMAC so the unsubscribe link needs no per-lead token stored in the DB.
+ * Keys, and why older ones stay valid: see lib/signing.ts.
  */
-const SECRET =
-  process.env.LEAD_UNSUB_SECRET || process.env.CRON_SECRET || "quranlab-leads-unsub";
+const FALLBACK = "quranlab-leads-unsub";
 
 export function signEmail(email: string): string {
-  const e = email.trim().toLowerCase();
-  return crypto.createHmac("sha256", SECRET).update(e).digest("hex").slice(0, 32);
+  return signText(email.trim().toLowerCase(), FALLBACK);
 }
 
 export function verifyEmailToken(email: string, token: string): boolean {
-  if (!token) return false;
-  const expected = signEmail(email);
-  const a = Buffer.from(expected);
-  const b = Buffer.from(token);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return !!token && verifyText(email.trim().toLowerCase(), token, FALLBACK);
 }
 
 /** Builds the absolute unsubscribe URL for a lead email. */

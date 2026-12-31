@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, count } from "drizzle-orm";
 import db from "@/db/drizzle";
 import { leagues, weeklyXp } from "@/db/schema";
+import { isCronCall } from "@/lib/cron-auth";
 import {
   getCurrentWeekStart,
   getPreviousWeekStart,
@@ -16,9 +17,7 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  // Verify cron secret
-  const authHeader = req.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronCall(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -92,7 +91,8 @@ export async function GET(req: Request) {
     // Insert in batches of 100 to avoid query size limits
     for (let i = 0; i < newEntries.length; i += 100) {
       const batch = newEntries.slice(i, i + 100);
-      await db.insert(leagues).values(batch);
+      // Someone who already joined this week keeps their place, and does not stop the others.
+      await db.insert(leagues).values(batch).onConflictDoNothing();
     }
   }
 
