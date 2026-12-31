@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import db from "@/db/drizzle";
 import { coursePurchase } from "@/db/schema";
+import { isLocale } from "@/lib/i18n/locales";
 import { absoluteUrl } from "@/lib/utils";
 import { auth } from "@/lib/supabase/server";
 import { linkCoursePurchaseByToken } from "@/lib/link-purchase";
@@ -17,9 +18,11 @@ import { linkCoursePurchaseByToken } from "@/lib/link-purchase";
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const token = url.searchParams.get("token");
+  const lang = url.searchParams.get("lang");
+  const inLang = isLocale(lang) ? `lang=${lang}` : "";
 
   if (!token) {
-    return NextResponse.redirect(absoluteUrl("/auth/signup"));
+    return NextResponse.redirect(absoluteUrl(`/auth/signup${inLang && `?${inLang}`}`));
   }
 
   const purchase = await db.query.coursePurchase.findFirst({
@@ -27,7 +30,7 @@ export async function GET(req: Request) {
   });
 
   if (!purchase || !purchase.hasAppSubscription) {
-    return NextResponse.redirect(absoluteUrl("/auth/signup"));
+    return NextResponse.redirect(absoluteUrl(`/auth/signup${inLang && `?${inLang}`}`));
   }
 
   // Already signed in (e.g. inside the app): attach the purchase to THIS
@@ -42,7 +45,7 @@ export async function GET(req: Request) {
   }
 
   const signupUrl = absoluteUrl(
-    `/auth/signup?email=${encodeURIComponent(purchase.email)}&course_token=${token}`
+    `/auth/signup?email=${encodeURIComponent(purchase.email)}&course_token=${token}${inLang && `&${inLang}`}`
   );
   return NextResponse.redirect(signupUrl);
 }

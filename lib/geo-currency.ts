@@ -45,6 +45,8 @@ export function formatPaywallPrice(cents: number, currency: PaywallCurrency, loc
   const n = whole ? String(cents / 100) : (cents / 100).toFixed(2);
   const sym = SYMBOL[currency];
   if (locale === "en") return `${sym.pre}${n}`;
+  // Spanish in the countries that pay in dollars (US, Puerto Rico, Panama…) writes "$14.99".
+  if (locale === "es" && currency === "USD") return `${sym.pre}${n}`;
   return `${n.replace(".", ",")}${sym.post}`;
 }
 

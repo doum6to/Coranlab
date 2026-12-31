@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 
 import db from "@/db/drizzle";
 import { analyticsEvent } from "@/db/schema";
+import { asCommencerLocale, COMMENCER_PATHS } from "@/lib/commencer-paths";
 
 /** Landing path a checkout variant belongs to (for per-landing attribution). */
 function pathForVariant(variant: string | undefined): string {
@@ -44,7 +45,7 @@ export async function recordPurchaseEvent(session: Stripe.Checkout.Session) {
     const offer = session.metadata?.offer as string | undefined;
     const path =
       offer === "commencer"
-        ? session.metadata?.locale === "en" ? "/start" : "/commencer"
+        ? COMMENCER_PATHS[asCommencerLocale(session.metadata?.locale)]
         : offer === "pack_coran"
           ? "/pack-coran"
           : offer === "coran_ebook30"

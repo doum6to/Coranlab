@@ -5,6 +5,7 @@ import { and, gte, inArray, sql } from "drizzle-orm";
 import db from "@/db/drizzle";
 import { analyticsEvent } from "@/db/schema";
 import { isAdminAuthed } from "@/lib/admin-auth";
+import { COMMENCER_PATH_LIST } from "@/lib/commencer-paths";
 import { getCommencerContent } from "@/lib/commencer-content";
 import { PRICE_TEST_MAX, PRICE_TEST_MIN, getPriceTest, savePriceTest, type PriceTest } from "@/lib/price-test";
 
@@ -30,7 +31,7 @@ async function readResults(since: string): Promise<{ A: PriceSide; B: PriceSide 
   const sales = await db
     .select({ meta: analyticsEvent.meta })
     .from(analyticsEvent)
-    .where(and(inArray(analyticsEvent.path, ["/commencer", "/start"]), sql`${analyticsEvent.event} = 'purchase'`, gte(analyticsEvent.createdAt, from)));
+    .where(and(inArray(analyticsEvent.path, COMMENCER_PATH_LIST), sql`${analyticsEvent.event} = 'purchase'`, gte(analyticsEvent.createdAt, from)));
   for (const s of sales) {
     try {
       const m = JSON.parse(s.meta || "{}") as { price_variant?: string; amount?: number };

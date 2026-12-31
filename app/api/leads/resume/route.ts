@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { takeIntentForResume } from "@/lib/checkout-reminder";
 import { verifyEmailToken } from "@/lib/leads/unsub";
 import { RESUME_EMAIL_COOKIE } from "@/lib/checkout-resume";
+import { COMMENCER_PATHS } from "@/lib/commencer-paths";
 import { PRICE_VARIANT_COOKIE } from "@/lib/price-test";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export async function GET(req: Request) {
   if (!email || !verifyEmailToken(email, token)) return NextResponse.redirect(home);
 
   const intent = await takeIntentForResume(email);
-  const target = new URL(intent?.locale === "en" ? "/start" : "/commencer", url.origin);
+  const target = new URL(COMMENCER_PATHS[intent?.locale ?? "fr"], url.origin);
   target.searchParams.set("step", "paywall");
   const res = NextResponse.redirect(target);
   // The address travels in a short-lived cookie, never in the URL (page addresses are seen by the ad pixel).

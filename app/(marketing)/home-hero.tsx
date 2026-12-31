@@ -11,6 +11,8 @@ import { AFTER_ANSWER_MS, playWord } from "@/components/word-audio";
 import { findInFatiha } from "@/lib/fatiha";
 import { HOME_DEMO } from "@/lib/home-demo";
 
+import { LanguageDoor } from "./language-door";
+
 /** Where a new visitor goes: the guided start (first lesson, then the offer). */
 const START = "/commencer";
 
@@ -53,6 +55,7 @@ export function HomeHero() {
           >
             Se connecter
           </Link>
+          <LanguageDoor />
         </div>
       </div>
 

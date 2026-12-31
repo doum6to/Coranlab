@@ -3,8 +3,8 @@ import { and, desc, eq, gte, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import db from "@/db/drizzle";
 import { appSetting, checkoutIntent, coursePurchase, funnelLead } from "@/db/schema";
-import { COMMENCER_EN } from "@/lib/commencer-en";
-import { getCommencerContent } from "@/lib/commencer-content";
+import { asCommencerLocale, type CommencerLocale } from "@/lib/commencer-paths";
+import { commencerContentFor } from "@/lib/commencer-content";
 import { ensureDbLockdown } from "@/lib/db-security";
 import { getResend } from "@/lib/email/resend";
 import { buildEmail, buttonHtml, escapeHtml, fineHtml, pHtml } from "@/lib/email/templates/_shell";
@@ -60,7 +60,7 @@ async function ensureTable() {
 export async function noteCheckoutStarted(input: { email: string; locale: string; currency: string; variant: PriceVariant | null }): Promise<void> {
   const email = (input.email || "").trim().toLowerCase();
   if (!EMAIL_RE.test(email) || email.length > 200) return;
-  const locale = input.locale === "en" ? "en" : "fr";
+  const locale = asCommencerLocale(input.locale);
   const currency = isPaywallCurrency(input.currency) ? input.currency : "EUR";
   try {
     await ensureTable();
@@ -108,7 +108,7 @@ export function resumeUrl(email: string): string {
 }
 
 type Copy = { subject: string; heading: string; lead: string; offer: string; cta: string; fine: string; optOut: string };
-function copyFor(locale: "fr" | "en", price: string): Copy {
+function copyFor(locale: CommencerLocale, price: string): Copy {
   if (locale === "en") {
     return {
       subject: "Your Quranlab access is waiting",
@@ -118,6 +118,17 @@ function copyFor(locale: "fr" | "en", price: string): Copy {
       cta: "Unlock my access",
       fine: "You receive this email because you started a payment on quranlab.app.",
       optOut: "Stop these emails",
+    };
+  }
+  if (locale === "es") {
+    return {
+      subject: "Tu acceso a Quranlab te espera",
+      heading: "Estabas a un paso",
+      lead: "Abriste el pago para desbloquear Quranlab y lo dejaste a medias. Si fue por falta de tiempo, o porque no tenías la tarjeta a mano, no se ha perdido nada.",
+      offer: `Tu acceso de por vida sigue ahí: ${price}, un solo pago, sin suscripción.`,
+      cta: "Desbloquear mi acceso",
+      fine: "Recibes este correo porque empezaste un pago en quranlab.app.",
+      optOut: "No recibir más estos correos",
     };
   }
   return {
@@ -136,7 +147,7 @@ function copyFor(locale: "fr" | "en", price: string): Copy {
  * `guarantee` is the paywall's own guarantee sentence: the e-mail never promises anything the
  * page does not.
  */
-export function renderReminder(email: string, locale: "fr" | "en", price: string, guarantee?: string): { subject: string; html: string } {
+export function renderReminder(email: string, locale: CommencerLocale, price: string, guarantee?: string): { subject: string; html: string } {
   const c = copyFor(locale, price);
   const body = [
     pHtml(escapeHtml(c.lead)),
@@ -212,11 +223,10 @@ async function sendDue(out: ReminderRun, send: Sender, now: Date): Promise<strin
   if (!due.length) return null;
 
   const emails = due.map((d) => d.email);
-  const [paid, optedOut, test, fr] = await Promise.all([
+  const [paid, optedOut, test] = await Promise.all([
     db.select({ email: sql<string>`lower(${coursePurchase.email})` }).from(coursePurchase).where(inArray(sql`lower(${coursePurchase.email})`, emails)),
     db.select({ email: funnelLead.email }).from(funnelLead).where(and(inArray(funnelLead.email, emails), eq(funnelLead.unsubscribed, true))).catch(() => [] as { email: string }[]),
     getPriceTest(),
-    getCommencerContent(),
   ]);
   const paidSet = new Set(paid.map((p) => p.email));
   const outSet = new Set(optedOut.map((p) => p.email.toLowerCase()));
@@ -225,10 +235,10 @@ async function sendDue(out: ReminderRun, send: Sender, now: Date): Promise<strin
     const mark = (outcome: "sent" | "paid" | "opted_out" | "failed") => db.update(checkoutIntent).set({ reminderSentAt: now, reminderOutcome: outcome }).where(eq(checkoutIntent.email, intent.email));
     if (paidSet.has(intent.email)) { await mark("paid"); out.skippedPaid++; continue; }
     if (outSet.has(intent.email)) { await mark("opted_out"); out.skippedOptedOut++; continue; }
-    const locale = intent.locale === "en" ? "en" : "fr";
+    const locale = asCommencerLocale(intent.locale);
     const currency: PaywallCurrency = isPaywallCurrency(intent.currency) ? intent.currency : "EUR";
     // The price the paywall will show them when they come back: their side, if the test still runs.
-    const paywall = (locale === "en" ? COMMENCER_EN : fr).paywall;
+    const paywall = (await commencerContentFor(locale)).paywall;
     const usual = paywall.amountCents;
     const guarantee = paywall.guaranteeTitle && paywall.guaranteeText ? `${paywall.guaranteeTitle.replace(/[.:\s]+$/, "")}. ${paywall.guaranteeText}` : undefined;
     const price = formatPaywallPrice(priceFor(usual, test, intent.priceVariant === "B" ? "B" : "A"), currency, locale).replace(/\s/g, "\u00a0");
@@ -257,14 +267,14 @@ async function sendDue(out: ReminderRun, send: Sender, now: Date): Promise<strin
 }
 
 /** What the reminder link needs to bring someone back: their side of the test and their language. Marks the return. */
-export async function takeIntentForResume(email: string): Promise<{ locale: "fr" | "en"; variant: PriceVariant | null } | null> {
+export async function takeIntentForResume(email: string): Promise<{ locale: CommencerLocale; variant: PriceVariant | null } | null> {
   try {
     await ensureTable();
     const e = email.trim().toLowerCase();
     const row = await db.query.checkoutIntent.findFirst({ where: eq(checkoutIntent.email, e) });
     if (!row) return null;
     await db.update(checkoutIntent).set({ resumedAt: new Date() }).where(eq(checkoutIntent.email, e));
-    return { locale: row.locale === "en" ? "en" : "fr", variant: row.priceVariant === "A" || row.priceVariant === "B" ? row.priceVariant : null };
+    return { locale: asCommencerLocale(row.locale), variant: row.priceVariant === "A" || row.priceVariant === "B" ? row.priceVariant : null };
   } catch (e) {
     console.error("[checkout-reminder] resume lookup failed:", (e as Error)?.message || e);
     return null;

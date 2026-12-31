@@ -4,8 +4,8 @@ import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
 
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
-import { getCommencerContent } from "@/lib/commencer-content";
-import { COMMENCER_EN } from "@/lib/commencer-en";
+import { commencerContentFor } from "@/lib/commencer-content";
+import { COMMENCER_PATHS } from "@/lib/commencer-paths";
 import { isPaywallCurrency, type PaywallCurrency } from "@/lib/geo-currency";
 import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 import { getWelcomeTest, visitorSide } from "@/lib/welcome-test";
@@ -21,18 +21,24 @@ import { captureFunnelLead } from "@/actions/funnel-lead";
  */
 type Locale = "fr" | "en" | "es";
 
+/** What the payment page and the receipt say. */
+const PRODUCT: Record<Locale, { name: string; description: string }> = {
+  fr: { name: "Quranlab Premium — Accès à vie", description: "Paiement unique. Toutes les leçons, à vie, sans abonnement." },
+  en: { name: "Quranlab Premium — Lifetime access", description: "One-time payment. Every lesson, for life, no subscription." },
+  es: { name: "Quranlab Premium — Acceso de por vida", description: "Pago único. Todas las lecciones, de por vida, sin suscripción." },
+};
+
 /** What both flows (hosted page and on-page sheet) charge: the same one-time lifetime purchase. */
 async function sessionParams(email: string | undefined, locale: Locale, currencyIn: PaywallCurrency) {
   // Same amount (e.g. 1499 minor units) charged in the visitor's currency.
   const currency: PaywallCurrency = isPaywallCurrency(currencyIn) ? currencyIn : "EUR";
-  const { paywall } = locale === "en" ? COMMENCER_EN : await getCommencerContent();
+  const { paywall } = await commencerContentFor(locale);
   // Price test: this visitor's side decides the amount, here on the server.
   const test = await getPriceTest();
   const variant = visitorVariant();
   const welcome = (await getWelcomeTest()).mode === "test" ? visitorSide() : null;
   const amountCents = priceFor(paywall.amountCents, test, variant);
-  // FR flow lives at /commencer, the English one at /start.
-  const base = locale === "fr" ? "/commencer" : "/start";
+  const base = COMMENCER_PATHS[locale] ?? COMMENCER_PATHS.fr;
   const doneUrl = absoluteUrl(`${base}/merci?session_id={CHECKOUT_SESSION_ID}&value=${(amountCents / 100).toFixed(2)}&cur=${currency}`);
   const params = {
     mode: "payment" as const,
@@ -43,8 +49,7 @@ async function sessionParams(email: string | undefined, locale: Locale, currency
       price_data: {
         currency: currency.toLowerCase(),
         product_data: {
-          name: locale === "fr" ? "Quranlab Premium — Accès à vie" : "Quranlab Premium — Lifetime access",
-          description: locale === "fr" ? "Paiement unique. Toutes les leçons, à vie, sans abonnement." : "One-time payment. Every lesson, for life, no subscription.",
+          ...(PRODUCT[locale] ?? PRODUCT.fr),
         },
         unit_amount: amountCents,
       },

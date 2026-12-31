@@ -38,7 +38,7 @@ Params):
     "https://drive.google.com/drive/folders/18fn_fDFiavGd4_r4m0xA0i973aPUZe9u";
 
   const activationUrl = hasApp
-    ? absoluteUrl(`/api/course/activate?token=${activationToken}`)
+    ? absoluteUrl(`/api/course/activate?token=${activationToken}${locale ? `&lang=${locale}` : ""}`)
     : null;
 
   const from =

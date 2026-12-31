@@ -83,7 +83,7 @@ export function UpsellFlow({
 
   // One main button at a time: the account comes first again once there is no offer left.
   const account = (quiet: boolean) => (
-    <a href="/auth/signup" className="mt-6 w-full max-w-xs shrink-0">
+    <a href="/auth/signup?lang=fr" className="mt-6 w-full max-w-xs shrink-0">
       {quiet
         ? <span className="flex min-h-[3.25rem] w-full items-center justify-center rounded-2xl text-[1rem] font-bold active:opacity-70" style={{ color: P.text, boxShadow: "inset 0 0 0 1.5px #D4D4D4" }}>{accountCta}</span>
         : <ShinyButton className="text-base">{accountCta}</ShinyButton>}

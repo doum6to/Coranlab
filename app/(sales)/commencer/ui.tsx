@@ -90,9 +90,9 @@ function withBreaks(text: string, keyBase: string): ReactNode[] {
   });
 }
 
-/** French typography: narrow no-break space before ? ! : ; » (and after «). */
+/** Keeps ? ! : ; » % on the line of their word. Only where the text has a space: English and Spanish have none. */
 function nbsp(text: string): string {
-  return text.replace(/ ?([?!:;»%])/g, " $1").replace(/(«) ?/g, "$1 ").replace(/(\d) (€|h|min)\b/g, "$1 $2");
+  return text.replace(/ ([?!:;»%])/g, " $1").replace(/(«) /g, "$1 ").replace(/(\d) (€|h|min)\b/g, "$1 $2");
 }
 
 /** `**mot**` → purple emphasis · `__mot__` → soft purple chip · Arabic → Amiri · `\n` → <br/>. */
@@ -278,7 +278,7 @@ export function Star({ size = 14, color = "#F5C842" }: { size?: number; color?: 
   );
 }
 export function Stars({ size = 14, color }: { size?: number; color?: string }) {
-  return <span className="inline-flex items-center gap-0.5" aria-label="5 étoiles">{[0, 1, 2, 3, 4].map((i) => <Star key={i} size={size} color={color} />)}</span>;
+  return <span className="inline-flex items-center gap-0.5" role="img" aria-label="5/5">{[0, 1, 2, 3, 4].map((i) => <Star key={i} size={size} color={color} />)}</span>;
 }
 export function Check({ size = 12, color = "currentColor" }: { size?: number; color?: string }) {
   return <CheckIcon size={size} color={color} strokeWidth={3} aria-hidden />;

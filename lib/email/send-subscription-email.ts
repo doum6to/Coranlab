@@ -17,7 +17,7 @@ export async function sendSubscriptionWelcomeEmail({
   activationToken: string;
   locale?: Locale;
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
-  const activationUrl = absoluteUrl(`/api/course/activate?token=${activationToken}`);
+  const activationUrl = absoluteUrl(`/api/course/activate?token=${activationToken}${locale ? `&lang=${locale}` : ""}`);
   const from = process.env.RESEND_FROM_EMAIL || "Quranlab <contact@quranlab.app>";
   const replyTo = process.env.RESEND_REPLY_TO || "qalbanah@gmail.com";
 

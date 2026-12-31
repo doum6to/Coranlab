@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
+import { COMMENCER_PATH_LIST } from "@/lib/commencer-paths";
+import { isLocale, LOCALE_COOKIE_NAME } from "@/lib/i18n/locales";
 
 export async function middleware(request: NextRequest) {
   // Visit tracking is anonymous by nature: it must reach its route without a session, and it
@@ -9,7 +11,7 @@ export async function middleware(request: NextRequest) {
   // Price test of the onboarding paywall: a visitor is put on one side once (see
   // lib/price-test.ts). Set on the request too, so the page of this very visit already knows it.
   const path = request.nextUrl.pathname;
-  const onboarding = path === "/commencer" || path === "/start" || path === "/en/commencer";
+  const onboarding = COMMENCER_PATH_LIST.includes(path) || path === "/en/commencer" || path === "/es/commencer";
   let assigned: string | null = null;
   if (onboarding && !request.cookies.get("ql_pv")) {
     assigned = Math.random() < 0.5 ? "A" : "B";
@@ -21,7 +23,10 @@ export async function middleware(request: NextRequest) {
     welcome = Math.random() < 0.5 ? "A" : "B";
     request.cookies.set("ql_wv", welcome);
   }
+  // Account created from a page or an e-mail in a given language (?lang=): the app opens in it too.
+  const lang = path === "/auth/signup" ? request.nextUrl.searchParams.get("lang") : null;
   const response = await updateSession(request);
+  if (isLocale(lang)) response.cookies.set(LOCALE_COOKIE_NAME, lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
   if (assigned) response.cookies.set("ql_pv", assigned, { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax" });
   if (welcome) response.cookies.set("ql_wv", welcome, { path: "/", maxAge: 60 * 60 * 24 * 90, sameSite: "lax" });
   return response;

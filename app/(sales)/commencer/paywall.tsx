@@ -36,6 +36,8 @@ function gradientTitle(text: string) {
  * Then the value stack, social proof and guarantee; the sticky footer repeats
  * "one-time · no subscription" right under the button.
  */
+const QUOTES: Record<CmLocale, [string, string]> = { fr: ["«\u00a0", "\u00a0»"], en: ["“", "”"], es: ["«", "»"] };
+
 export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "EUR", earned, priceVariant = null }: { paywall: CommencerContent["paywall"]; email?: string; whenLabel: string; locale?: CmLocale; currency?: PaywallCurrency; earned?: { xp: number; words: number } | null; /** This visitor's side of the price test, while one runs (the price shown already is theirs). */ priceVariant?: "A" | "B" | null }) {
   const ui = CM_UI[locale];
   // Same number in the visitor's currency (detected from their country).
@@ -209,7 +211,7 @@ export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "
             <span className="text-[0.875rem] font-bold" style={{ color: P.text }}>{paywall.ratingValue}</span>
             <span className="text-[0.8125rem]" style={{ color: P.muted }}>{paywall.ratingLabel}</span>
           </div>
-          <blockquote className="mt-3 font-serif text-[1.1875rem] leading-[1.4]" style={{ color: P.text, textWrap: "pretty" as never }}>« {paywall.reviewText} »</blockquote>
+          <blockquote className="mt-3 font-serif text-[1.1875rem] leading-[1.4]" style={{ color: P.text, textWrap: "pretty" as never }}>{QUOTES[locale][0]}{paywall.reviewText}{QUOTES[locale][1]}</blockquote>
           <figcaption className="mt-2 text-[0.875rem] font-semibold" style={{ color: P.soft }}>{paywall.reviewName}</figcaption>
         </motion.figure>
       )}

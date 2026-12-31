@@ -45,7 +45,7 @@ const LABELS: Record<string, string> = {
 };
 
 /**
- * Step-by-step funnel for /commencer (FR) and /start (EN): unique visitors who
+ * Step-by-step funnel for /commencer (FR), /start (EN) and /empezar (ES): unique visitors who
  * reached each step, share of the first step, and the drop from the previous
  * one. Lets the owner see exactly where people quit before the paywall.
  */
@@ -82,7 +82,7 @@ export async function CommencerFunnelPanel() {
         COUNT(*) FILTER (WHERE event = 'purchase' AND created_at > now() - interval '7 days')::int AS buy7,
         COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy30
       FROM analytics_event
-      WHERE event IN ('cm_checkout_start', 'purchase') AND path IN ('/commencer', '/start')
+      WHERE event IN ('cm_checkout_start', 'purchase') AND path IN ('/commencer', '/start', '/empezar')
         AND created_at > ${SINCE}
       GROUP BY 1;
     `);
@@ -90,7 +90,7 @@ export async function CommencerFunnelPanel() {
       extra[r.path] = { checkout7: Number(r.checkout7) || 0, checkout30: Number(r.checkout30) || 0, buy7: Number(r.buy7) || 0, buy30: Number(r.buy30) || 0 };
     }
     // The four moments that answer "do visitors go through, and do they buy": all onboarding
-    // pages together (French and English), as unique visitors, over 7 and 30 days and per day.
+    // pages together (all languages), as unique visitors, over 7 and 30 days and per day.
     const sum: any = await db.execute(sql`
       SELECT
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_step' AND created_at > now() - interval '7 days')::int AS started7,
@@ -102,7 +102,7 @@ export async function CommencerFunnelPanel() {
         COUNT(*) FILTER (WHERE event = 'purchase' AND created_at > now() - interval '7 days')::int AS buy7,
         COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy30
       FROM analytics_event
-      WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path = '/start')
+      WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path IN ('/start', '/empezar'))
         AND created_at > ${SINCE};
     `);
     const s0 = ((sum?.rows ?? sum ?? []) as any[])[0] ?? {};
@@ -118,7 +118,7 @@ export async function CommencerFunnelPanel() {
         COUNT(DISTINCT session_id) FILTER (WHERE event = 'cm_checkout_start')::int AS checkout,
         COUNT(*) FILTER (WHERE event = 'purchase')::int AS buy
       FROM analytics_event
-      WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path = '/start')
+      WHERE event IN ('cm_step', 'cm_checkout_start', 'purchase') AND (path LIKE '%/commencer' OR path IN ('/start', '/empezar'))
         AND created_at > now() - interval '14 days' AND created_at > ${SINCE}
       GROUP BY 1 ORDER BY 1 DESC;
     `);
@@ -155,7 +155,7 @@ export async function CommencerFunnelPanel() {
   if (paths.length === 0) {
     return (
       <p className="text-sm text-neutral-500">
-        Aucune donnée pour l&apos;instant. Les étapes sont enregistrées depuis la mise en ligne de ce suivi : reviens après quelques visites sur /commencer ou /start.
+        Aucune donnée pour l&apos;instant. Les étapes sont enregistrées depuis la mise en ligne de ce suivi : reviens après quelques visites sur /commencer, /start ou /empezar.
       </p>
     );
   }

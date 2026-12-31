@@ -30,7 +30,7 @@ async function readResults(since: string) {
   for (const r of res.rows ?? []) Object.assign(out[r.side], { visitors: Number(r.visitors), taps: Number(r.taps), paywall: Number(r.paywall), checkout: Number(r.checkout) });
 
   const sales = (await db.execute(sql`
-    SELECT meta FROM analytics_event WHERE event = 'purchase' AND path IN ('/commencer', '/start') AND created_at >= ${since}::timestamptz
+    SELECT meta FROM analytics_event WHERE event = 'purchase' AND path IN ('/commencer', '/start', '/empezar') AND created_at >= ${since}::timestamptz
   `)) as unknown as { rows?: { meta: string | null }[] };
   for (const s of sales.rows ?? []) {
     try {

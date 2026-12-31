@@ -180,7 +180,7 @@ export function CommencerOnboarding({ content, welcome = KOJI_WELCOME, initialSt
   const onEmail = (value: string) => {
     setEmail(value);
     const focus = [`why:${(answers.why ?? []).join("|")}`, `when:${answers.when?.[0] ?? ""}`, `min:${minutes}`].join(";");
-    void captureFunnelLead({ email: value, stage: "offer", focusChoice: focus, source: locale === "fr" ? "commencer" : `commencer_${locale}` }).catch(() => undefined);
+    void captureFunnelLead({ email: value, locale, stage: "offer", focusChoice: focus, source: locale === "fr" ? "commencer" : `commencer_${locale}` }).catch(() => undefined);
     go();
   };
 

@@ -2,12 +2,11 @@ import { Check as CheckIcon } from "lucide-react";
 
 import { ShinyButton } from "@/components/ui/shiny-button";
 import { upsellWasPaid } from "@/lib/upsell-sessions";
-import { getCommencerContent } from "@/lib/commencer-content";
+import { commencerContentFor } from "@/lib/commencer-content";
 import { SourceQuestion } from "./source-question";
 import { TrackPurchase } from "./track-purchase";
 import { UpsellFlow } from "./upsell-flow";
 import { getBooksContent } from "@/lib/books-content";
-import { COMMENCER_EN } from "@/lib/commencer-en";
 import { CM_UI, type CmLocale } from "@/lib/commencer-ui";
 
 /** `**mot**` → purple emphasis. */
@@ -20,10 +19,10 @@ function rich(text: string) {
 
 export type MerciParams = { session_id?: string; upsell?: string; item?: string; /** Stripe session of the offer just paid. */ paid?: string };
 
-/** Shared by /commencer/merci (FR, admin content + upsells) and /start/merci (EN, no upsell). */
+/** Shared by /commencer/merci (FR, admin content + upsells) and /start/merci and /empezar/merci (no upsell). */
 export async function CommencerMerciView({ searchParams, locale }: { searchParams?: MerciParams; locale: CmLocale }) {
   const ui = CM_UI[locale];
-  const [{ merci, upsell }, { books }] = await Promise.all([locale === "en" ? Promise.resolve(COMMENCER_EN) : getCommencerContent(), getBooksContent()]);
+  const [{ merci, upsell }, { books }] = await Promise.all([commencerContentFor(locale), getBooksContent()]);
   const sessionId = searchParams?.session_id ?? "";
   let up = searchParams?.upsell;
   if (up === "done" && searchParams?.paid && !(await upsellWasPaid(searchParams.paid))) up = undefined;
@@ -36,7 +35,7 @@ export async function CommencerMerciView({ searchParams, locale }: { searchParam
       <p className="mt-4 max-w-md text-base text-[#555]">{rich(merci.text)}</p>
       {locale === "fr"
         ? <UpsellFlow upsell={upsell} books={books} sessionId={sessionId} result={result} accountCta={merci.cta} />
-        : <a href="/auth/signup" className="mt-8 w-full max-w-xs"><ShinyButton className="text-base">{merci.cta}</ShinyButton></a>}
+        : <a href={`/auth/signup?lang=${locale}`} className="mt-8 w-full max-w-xs"><ShinyButton className="text-base">{merci.cta}</ShinyButton></a>}
       <SourceQuestion headline={merci.sourceHeadline} options={merci.sourceOptions} thanks={ui.thanks} />
       <p className="mt-8 max-w-md text-xs text-[#999]">{ui.nothing}</p>
     </div>
