@@ -9,7 +9,7 @@ import { COMMENCER_EN } from "@/lib/commencer-en";
 import { isPaywallCurrency, type PaywallCurrency } from "@/lib/geo-currency";
 import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 import { getWelcomeTest, visitorSide } from "@/lib/welcome-test";
-import { noteCheckoutStarted } from "@/lib/checkout-reminder";
+import { noteCheckoutStarted, requestCheckoutLink } from "@/lib/checkout-reminder";
 import { captureFunnelLead } from "@/actions/funnel-lead";
 
 /**
@@ -101,5 +101,16 @@ export async function noteCommencerCheckoutStarted(email: string, locale: Locale
     ]);
   } catch (e) {
     console.error("[CommencerCheckout] start not recorded:", (e as Error)?.message || e);
+  }
+}
+
+/** "Send me the link" after closing the payment. False when no message will go out. */
+export async function requestCommencerLink(email: string, locale: Locale = "fr", currencyIn: PaywallCurrency = "EUR"): Promise<boolean> {
+  try {
+    const test = await getPriceTest();
+    return await requestCheckoutLink({ email, locale, currency: currencyIn, variant: test.enabled ? visitorVariant() : null });
+  } catch (e) {
+    console.error("[CommencerCheckout] link not recorded:", (e as Error)?.message || e);
+    return false;
   }
 }

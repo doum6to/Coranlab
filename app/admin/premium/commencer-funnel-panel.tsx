@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import db from "@/db/drizzle";
+import { EXIT_REASONS } from "@/lib/exit-reasons";
 
 type Row = { path: string; meta: string; d7: number; d30: number };
 
@@ -15,6 +16,9 @@ const fixedRecently = () => Date.now() - new Date(TRACKING_FIXED + "T00:00:00Z")
 /** What happens once the payment is open, by kind of browser. Recorded since 30 December 2026. */
 type PayRow = { browser: string; opened: number; shown: number; failed: number; hosted: number };
 const BROWSERS: Record<string, string> = { tiktok: "Dans TikTok", instagram: "Dans Instagram ou Facebook", other: "Autre navigateur" };
+/** What visitors answer when they close the payment, and what they do after Koji's reply. */
+type ExitRow = { reason: string; said: number; back: number; later: number; free: number };
+const REASONS: Record<string, string> = { free: "Je pensais que c'était gratuit", price: "C'est trop cher pour moi", doubt: "Je ne suis pas sûr que ça marche", trust: "Je n'ose pas payer ici", bug: "Le paiement n'a pas marché", later: "Pas maintenant" };
 /** Unique visitors at the four moments of the onboarding. */
 /** The steps come in another order on the direct welcome (lib/welcome-test.ts): it has its own table. */
 const DIRECT = sql.raw("' · accueil direct'");
@@ -52,6 +56,8 @@ export async function CommencerFunnelPanel() {
   let summary: { d7: Stage; d30: Stage } | null = null;
   let days: (Stage & { day: string })[] = [];
   let pay: PayRow[] = [];
+  let exits: ExitRow[] = [];
+  let asked = 0;
 
   try {
     // One line per step, wherever it sat: a step moved in the admin keeps its visitors together,
@@ -129,6 +135,16 @@ export async function CommencerFunnelPanel() {
       GROUP BY meta ORDER BY 2 DESC;
     `);
     pay = ((payRes?.rows ?? payRes ?? []) as any[]).map((r) => ({ browser: String(r.browser), opened: num(r.opened), shown: num(r.shown), failed: num(r.failed), hosted: num(r.hosted) }));
+    const exitRes: any = await db.execute(sql`
+      SELECT event, COALESCE(meta, '') AS reason, COUNT(DISTINCT session_id)::int AS n
+      FROM analytics_event
+      WHERE event IN ('cm_exit_open', 'cm_exit_reason', 'cm_exit_back', 'cm_exit_later', 'cm_exit_free') AND created_at > now() - interval '30 days'
+      GROUP BY 1, 2;
+    `);
+    const exitRows = (exitRes?.rows ?? exitRes ?? []) as any[];
+    const count = (event: string, reason?: string) => exitRows.filter((r) => r.event === event && (reason === undefined || r.reason === reason)).reduce((a, r) => a + num(r.n), 0);
+    asked = count("cm_exit_open");
+    exits = EXIT_REASONS.map((r) => ({ reason: r, said: count("cm_exit_reason", r), back: count("cm_exit_back", r), later: count("cm_exit_later", r), free: count("cm_exit_free", r) })).sort((a, b) => b.said - a.said);
   } catch (e: any) {
     error = e?.message || String(e);
   }
@@ -148,6 +164,7 @@ export async function CommencerFunnelPanel() {
     <div className="space-y-8">
       {summary && <Summary summary={summary} days={days} />}
       <PaySteps rows={pay} />
+      <ExitReasons rows={exits} asked={asked} />
       <h3 className="text-sm font-bold text-neutral-900">Étape par étape</h3>
       <p className="!mt-2 text-sm text-neutral-600">
         Visiteurs uniques ayant atteint chaque étape. « Perte » = part de ceux de l&apos;étape précédente qui ne sont pas allés plus loin. Les plus grosses pertes sont les étapes à retravailler en priorité.
@@ -155,6 +172,37 @@ export async function CommencerFunnelPanel() {
       {paths.map((path) => (
         <FunnelTable key={path} path={path} rows={rows.filter((r) => r.path === path)} extra={extra[path]} />
       ))}
+    </div>
+  );
+}
+
+/** The answer to "why do they click and not pay", in the visitors' own words. */
+function ExitReasons({ rows, asked }: { rows: ExitRow[]; asked: number }) {
+  const answers = rows.reduce((a, r) => a + r.said, 0);
+  return (
+    <div>
+      <h3 className="text-sm font-bold text-neutral-900">Pourquoi ils n&apos;ont pas payé</h3>
+      <p className="mt-2 text-sm text-neutral-600">Quand un visiteur ferme le paiement, Koji lui demande ce qui le retient, puis lui répond. Question posée à {asked} visiteur(s), {answers} réponse(s).</p>
+      {answers > 0 && (
+        <div className="mt-2 overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+          <table className="w-full min-w-[560px] text-left text-sm tabular-nums">
+            <thead className="bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
+              <tr><th className="px-3 py-2">Réponse</th><th className="px-3 py-2 text-right">Visiteurs</th><th className="px-3 py-2 text-right">Retour au paiement</th><th className="px-3 py-2 text-right">E-mail laissé</th><th className="px-3 py-2 text-right">Leçon gratuite</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.reason} className="border-t border-neutral-100">
+                  <td className="px-3 py-2 text-neutral-900">{REASONS[r.reason] ?? r.reason}</td>
+                  <td className="px-3 py-2 text-right font-semibold">{r.said} <span className="font-normal text-neutral-400">({share(r.said, answers)})</span></td>
+                  <td className="px-3 py-2 text-right">{r.back}</td>
+                  <td className="px-3 py-2 text-right">{r.later}</td>
+                  <td className="px-3 py-2 text-right">{r.free}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

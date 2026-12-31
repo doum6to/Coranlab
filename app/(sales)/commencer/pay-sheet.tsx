@@ -30,9 +30,9 @@ function browserKind(): "tiktok" | "instagram" | "other" {
  * whatever the Stripe account offers). The hosted Stripe page stays one tap
  * away (`onHosted`) in case the on-page form cannot load on a given browser.
  */
-export function PaySheet({ open, onClose, onHosted, hostedBusy, email, locale, currency, title, summary, ui }: {
+export function PaySheet({ open, onClose, onHosted, hostedBusy, email, locale, currency, title, summary, guarantee, ui }: {
   open: boolean; onClose: () => void; onHosted: () => void; hostedBusy: boolean;
-  email?: string; locale: CmLocale; currency: PaywallCurrency; title: string; summary: string; ui: CmUi;
+  email?: string; locale: CmLocale; currency: PaywallCurrency; title: string; summary: string; /** Short name of the guarantee, shown while paying. */ guarantee?: string; ui: CmUi;
 }) {
   const reduce = useReducedMotion();
   const [failed, setFailed] = useState(false);
@@ -127,7 +127,7 @@ export function PaySheet({ open, onClose, onHosted, hostedBusy, email, locale, c
             </div>
 
             <div className="shrink-0 px-5 pb-[max(14px,env(safe-area-inset-bottom))] pt-2 text-center">
-              <p className="flex items-center justify-center gap-1.5 text-[0.75rem]" style={{ color: P.muted }}><Lock size={12} strokeWidth={2.25} aria-hidden />{ui.pay.secured}</p>
+              <p className="flex items-center justify-center gap-1.5 text-[0.75rem]" style={{ color: P.muted }}><Lock size={12} strokeWidth={2.25} aria-hidden />{ui.pay.secured}{guarantee ? ` · ${guarantee}` : ""}</p>
               <button type="button" onClick={hosted} disabled={hostedBusy} className="mt-1 min-h-[2.5rem] px-3 text-[0.8125rem] font-semibold underline underline-offset-2 active:opacity-60 disabled:opacity-50" style={{ color: P.soft }}>
                 {hostedBusy ? ui.redirect : ui.pay.hosted}
               </button>

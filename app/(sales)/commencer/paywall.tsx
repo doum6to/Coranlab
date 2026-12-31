@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 
 import { createCommencerCheckout, noteCommencerCheckoutStarted } from "@/actions/commencer-checkout";
@@ -10,10 +10,13 @@ import type { CommencerContent } from "@/lib/commencer-shared";
 import { centsFromLabel, formatPaywallPrice, type PaywallCurrency } from "@/lib/geo-currency";
 
 import { StreakFlame } from "@/components/fx";
+import { ExitSheet } from "./exit-sheet";
 import { PaySheet } from "./pay-sheet";
 import { CM_UI, Check, Icon, KOJI_CROP, P, PrimaryButton, RiveAnim, Shell, Star, fill, type CmLocale } from "./ui";
 
 const GREEN = "#16A34A";
+/** A usual monthly subscription, for the comparison "every month elsewhere, once here". */
+const SUBSCRIPTION_CENTS = 999;
 const GRADIENT = "linear-gradient(120deg, #8E8CFF 0%, #F5A9C8 55%, #F5C88A 100%)";
 
 /** `**words**` in the title become the premium gradient; the rest stays ink. */
@@ -51,6 +54,16 @@ export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "
   const [err, setErr] = useState<string | null>(null);
 
   const [sheet, setSheet] = useState(false);
+  // Payment closed without paying: Koji asks why and answers, once per visit.
+  const [exit, setExit] = useState(false);
+  const asked = useRef(false);
+  const closeSheet = useCallback(() => {
+    setSheet(false);
+    if (asked.current) return;
+    asked.current = true;
+    setExit(true);
+  }, []);
+  const closeExit = useCallback(() => setExit(false), []);
 
   // Price test: who saw which price, and who went on to pay with it.
   useEffect(() => {
@@ -85,6 +98,7 @@ export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "
     }
     setBusy(false);
     setSheet(false);
+    setExit(false);
   };
 
   const wave = (i: number) => (reduce ? { duration: 0 } : { delay: 0.08 + i * 0.07, duration: 0.4, ease: "easeOut" as const });
@@ -168,7 +182,7 @@ export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "
             </li>
           ))}
         </ol>
-        <p className="mt-6 rounded-2xl px-4 py-3 text-[0.875rem] leading-normal" style={{ background: P.surface, color: P.soft, textWrap: "pretty" as never }}>{fill(ui.pay.versus, { price: priceLabel, year: yearLabel })}</p>
+        <p className="mt-6 rounded-2xl px-4 py-3 text-[0.875rem] leading-normal" style={{ background: P.surface, color: P.soft, textWrap: "pretty" as never }}>{fill(ui.pay.versus, { price: priceLabel, month: nb(formatPaywallPrice(SUBSCRIPTION_CENTS, currency, locale)), year: nb(formatPaywallPrice(SUBSCRIPTION_CENTS * 12, currency, locale)) })}</p>
       </motion.section>
 
       {/* Value stack */}
@@ -217,8 +231,10 @@ export function Paywall({ paywall, email, whenLabel, locale = "fr", currency = "
         {paywall.paymentMethods && <p className="text-[0.7188rem]" style={{ color: P.muted }}>{paywall.paymentMethods}</p>}
       </div>
 
-      <PaySheet open={sheet} onClose={() => setSheet(false)} onHosted={hostedCheckout} hostedBusy={busy} email={email} locale={locale} currency={currency} ui={ui}
+      <PaySheet open={sheet} onClose={closeSheet} guarantee={paywall.guaranteeTitle} onHosted={hostedCheckout} hostedBusy={busy} email={email} locale={locale} currency={currency} ui={ui}
         title={ui.pay.sheetTitle} summary={fill(ui.pay.sheetSummary, { product: paywall.productName, price: priceLabel })} />
+      <ExitSheet open={exit} onClose={closeExit} onPay={() => { setExit(false); setSheet(true); }} onHosted={hostedCheckout} hostedBusy={busy} email={email} locale={locale} currency={currency} ui={ui}
+        price={priceLabel} perDay={nb(formatPaywallPrice(Math.max(1, Math.round(paywall.amountCents / 365)), currency, locale))} guarantee={paywall.guaranteeText} words={earned?.words ?? 0} />
     </Shell>
   );
 }

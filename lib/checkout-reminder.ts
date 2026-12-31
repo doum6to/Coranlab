@@ -81,6 +81,26 @@ export async function noteCheckoutStarted(input: { email: string; locale: string
   }
 }
 
+/**
+ * The visitor asked for the link themselves ("not now, send it to me"): it goes out with the next
+ * daily run even if they were reminded recently. False when it will not be sent (address refused,
+ * unsubscribed, database error), so the page never announces a message that does not come.
+ */
+export async function requestCheckoutLink(input: { email: string; locale: string; currency: string; variant: PriceVariant | null }): Promise<boolean> {
+  const email = (input.email || "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email) || email.length > 200) return false;
+  try {
+    await noteCheckoutStarted(input);
+    const optedOut = await db.select({ email: funnelLead.email }).from(funnelLead).where(and(eq(funnelLead.email, email), eq(funnelLead.unsubscribed, true))).catch(() => []);
+    if (optedOut.length) return false;
+    const kept = await db.update(checkoutIntent).set({ reminderSentAt: null }).where(eq(checkoutIntent.email, email)).returning({ email: checkoutIntent.email });
+    return kept.length > 0;
+  } catch (e) {
+    console.error("[checkout-reminder] link request not recorded:", (e as Error)?.message || e);
+    return false;
+  }
+}
+
 /** The link of the e-mail: back to the paywall, signed so that only our message can carry it. */
 export function resumeUrl(email: string): string {
   const e = email.trim().toLowerCase();
