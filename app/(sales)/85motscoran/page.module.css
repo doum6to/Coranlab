@@ -53,14 +53,6 @@
 .pages img{width:250px;height:auto;flex:none;scroll-snap-align:start}
 
 .page .sub{margin:36px 0 10px}
-.exo{margin:20px 0 36px}
-.page .ask{font-weight:700;font-size:14px;color:var(--doux);text-align:center;margin:0 0 12px}
-.exoWord{direction:rtl;text-align:center;font:500 36px/1.7 var(--font-arabic),serif;letter-spacing:0;border:2px solid #e0e0e0;border-radius:16px;box-shadow:0 4px 0 0 #d4d4d4;padding:14px;margin-bottom:18px}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.choices button{min-height:52px;border:2px solid #e0e0e0;border-radius:16px;background:#fff;box-shadow:0 4px 0 0 #d4d4d4;font-weight:600;font-size:15px;cursor:pointer}
-.choices .good{border-color:var(--violet);background:#f0f0ff;color:#4a48d4;box-shadow:0 4px 0 0 #c8c7f0}
-.choices .bad{border-color:#fda4af;background:#fff1f2;color:#be123c;box-shadow:0 4px 0 0 #fecdd3}
-
 .said{display:grid;gap:10px;margin:16px 0 40px}
 .said figure{margin:0;padding:18px 20px;background:var(--jaune);color:var(--noir)}
 .said figure:nth-child(2){background:var(--bleu)}

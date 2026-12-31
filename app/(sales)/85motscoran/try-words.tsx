@@ -63,35 +63,3 @@ export function TryWords() {
     </section>
   );
 }
-
-const CHOICES = ["Livre", "Miséricorde", "Lumière", "Cœur"];
-
-export function TryExercise() {
-  const [picked, setPicked] = useState<string | null>(null);
-  const right = picked === "Miséricorde";
-
-  return (
-    <div className={s.exo}>
-      <p className={s.ask} aria-live="polite">
-        {picked === null
-          ? "Sélectionne la bonne traduction"
-          : right
-            ? "Oui, rahma, la miséricorde !"
-            : "Presque, essaie encore."}
-      </p>
-      <div className={s.exoWord} lang="ar">رَحْمَة</div>
-      <div className={s.choices}>
-        {CHOICES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            className={picked === c ? (right ? s.good : s.bad) : undefined}
-            onClick={() => setPicked(c)}
-          >
-            {c}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}

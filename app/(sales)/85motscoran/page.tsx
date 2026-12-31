@@ -8,7 +8,8 @@ import { BuyButton, StickyBuy } from "./buy-button";
 import { GuideComments } from "./guide-comments";
 import { KojiHead } from "./koji-head";
 import { TrackView } from "./track-view";
-import { TryExercise, TryWords } from "./try-words";
+import { LessonDemo } from "./lesson-demo";
+import { TryWords } from "./try-words";
 import s from "./page.module.css";
 
 export const dynamic = "force-static";
@@ -149,10 +150,10 @@ export default function Page85MotsCoran() {
             <h2 className={s.sub}>L&apos;app Quranlab est offerte à vie</h2>
             <p>
               Le guide t&apos;explique les mots, et dans l&apos;app tu
-              t&apos;entraînes à les retenir avec des cartes à retourner, des
-              paires à relier et des questions comme celle-là :
+              t&apos;entraînes à les retenir, avec la voix et la phonétique.
+              Essaie une petite leçon :
             </p>
-            <TryExercise />
+            <LessonDemo />
           </>
         )}
 
@@ -218,7 +219,7 @@ export default function Page85MotsCoran() {
         </p>
       </section>
 
-      <StickyBuy after="premier-bouton">{cta}</StickyBuy>
+      <StickyBuy after="premier-bouton" except="essai-app">{cta}</StickyBuy>
     </main>
   );
 }
