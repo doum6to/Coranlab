@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 
 import { cookies, headers } from "next/headers";
 
-import { RivePreloads } from "@/components/rive-preloads";
 import { currencyForCountry } from "@/lib/geo-currency";
 import { getPriceTest, priceFor, visitorVariant } from "@/lib/price-test";
 import { RESUME_EMAIL_COOKIE } from "@/lib/checkout-resume";
@@ -34,7 +33,6 @@ export default async function CommencerEnPage({ searchParams }: { searchParams?:
   const content = { ...COMMENCER_EN, paywall: { ...COMMENCER_EN.paywall, amountCents: priceFor(COMMENCER_EN.paywall.amountCents, test, variant) } };
   return (
     <LocaleProvider locale="en">
-      {!welcome.direct && <RivePreloads />}
       <CommencerOnboarding currency={currencyForCountry(headers().get("x-vercel-ip-country") || headers().get("cf-ipcountry"))} content={content} welcome={welcome} priceVariant={test.enabled ? variant : null} locale="en" initialStep={searchParams?.step} initialEmail={resumeEmail} />
     </LocaleProvider>
   );

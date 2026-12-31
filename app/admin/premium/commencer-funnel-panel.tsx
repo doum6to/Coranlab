@@ -63,6 +63,7 @@ export async function CommencerFunnelPanel() {
         COUNT(DISTINCT session_id)::int AS d30
       FROM analytics_event
       WHERE event = 'cm_step' AND created_at > ${SINCE} AND meta LIKE '%|%'
+        AND split_part(meta, '|', 2) <> 'splash' -- the opening screen no longer exists
       GROUP BY 1, split_part(meta, '|', 2);
     `);
     rows = ((res?.rows ?? res ?? []) as any[]).map((r) => ({ path: r.path || "?", meta: r.meta, d7: Number(r.d7) || 0, d30: Number(r.d30) || 0 }));

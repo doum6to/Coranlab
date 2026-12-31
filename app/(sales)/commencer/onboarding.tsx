@@ -24,13 +24,13 @@ import { AMIRI_CSS, AR_FONT, Bubble, CM_UI, EMAIL_RE, Heading, Icon, KOJI_CROP, 
 /* ------------------------------------------------------------------ */
 /* Types & transitions                                                  */
 
-type Nav = { kind: "fade" | "push" | "dissolve"; dir: 1 | -1 };
+type Nav = { kind: "fade" | "push"; dir: 1 | -1 };
 type Answers = Record<string, string[]>;
 type TimeChoice = { minutes: number; weeks: number };
 type Step<T extends CmStep["type"]> = Extract<CmStep, { type: T }>;
 export type Earned = { xp: number; words: number };
 
-const NO_BAR: CmStep["type"][] = ["splash", "welcome", "loader", "lesson", "bell"];
+const NO_BAR: CmStep["type"][] = ["welcome", "loader", "lesson", "bell"];
 const PUSHY: CmStep["type"][] = ["bell"];
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 const noop = () => {};
@@ -42,11 +42,11 @@ const EASE_PUSH = [0.32, 0.72, 0, 1] as const;
 
 function screenVariants(reduce: boolean) {
   const t = (n: Nav) =>
-    reduce ? { duration: 0.15 } : n.kind === "push" ? { type: "tween" as const, ease: EASE_PUSH, duration: 0.45 } : n.kind === "dissolve" ? { duration: 0.22, ease: "easeOut" as const } : { duration: 0.35, ease: EASE_OUT };
+    reduce ? { duration: 0.15 } : n.kind === "push" ? { type: "tween" as const, ease: EASE_PUSH, duration: 0.45 } : { duration: 0.35, ease: EASE_OUT };
   return {
-    enter: (n: Nav) => (n.kind === "push" && !reduce ? { x: n.dir > 0 ? "100%" : "-100%", y: 0, opacity: 1 } : n.kind === "dissolve" || reduce ? { x: 0, y: 0, opacity: 0 } : { x: 0, y: 18, opacity: 0 }),
+    enter: (n: Nav) => (n.kind === "push" && !reduce ? { x: n.dir > 0 ? "100%" : "-100%", y: 0, opacity: 1 } : reduce ? { x: 0, y: 0, opacity: 0 } : { x: 0, y: 18, opacity: 0 }),
     center: (n: Nav) => ({ x: 0, y: 0, opacity: 1, transition: t(n) }),
-    exit: (n: Nav) => ({ ...(n.kind === "push" && !reduce ? { x: n.dir > 0 ? "-100%" : "100%", opacity: 1 } : n.kind === "dissolve" || reduce ? { opacity: 0 } : { y: -10, opacity: 0 }), transition: t(n) }),
+    exit: (n: Nav) => ({ ...(n.kind === "push" && !reduce ? { x: n.dir > 0 ? "-100%" : "100%", opacity: 1 } : reduce ? { opacity: 0 } : { y: -10, opacity: 0 }), transition: t(n) }),
   };
 }
 
@@ -73,15 +73,16 @@ export function CommencerOnboarding({ content, welcome = KOJI_WELCOME, initialSt
   preload("/fonts/amiri-arabic-400-normal.woff2", { as: "font", crossOrigin: "anonymous" });
   const { direct, side, preview } = welcome;
   // The animation of the first screen is fetched as early as possible.
-  preload(direct ? "/animations/okok_clear.riv" : "/animations/splash_eyes.riv", { as: "fetch", crossOrigin: "anonymous" });
+  preload("/animations/okok_clear.riv", { as: "fetch", crossOrigin: "anonymous" });
   // The old "trial" mockup screen is superseded by the interactive lesson.
   // The "bell" (trial reminder) screen is gone with the free trial.
   const steps = useMemo(() => {
-    const list = content.steps.filter((s) => s.type !== "trial" && s.type !== "bell");
+    // No brand splash either: it made every visitor wait before a single word could be read.
+    const list = content.steps.filter((s) => s.type !== "trial" && s.type !== "bell" && s.type !== "splash");
     if (!direct) return list;
     // Straight to the point: the mini-lesson opens, and the rest follows in its usual order.
     const lesson = list.filter((s) => s.type === "lesson");
-    return [...lesson, ...list.filter((s) => s.type !== "splash" && s.type !== "welcome" && s.type !== "lesson")];
+    return [...lesson, ...list.filter((s) => s.type !== "welcome" && s.type !== "lesson")];
   }, [content.steps, direct]);
   const total = steps.length + 1; // + paywall
   const reduce = useReducedMotion() ?? false;
@@ -104,6 +105,11 @@ export function CommencerOnboarding({ content, welcome = KOJI_WELCOME, initialSt
 
   const indexRef = useRef(index);
   useEffect(() => { indexRef.current = index; }, [index]);
+  // The animations of the next screens are fetched once the first one is up, so they never slow it down.
+  useEffect(() => {
+    const t = window.setTimeout(() => { for (const f of ["completed_lvl", "reward_burst", "streak_flame", "splash_eyes"]) void fetch(`/animations/${f}.riv`).catch(() => undefined); }, 3000);
+    return () => window.clearTimeout(t);
+  }, []);
   useEffect(() => { ttqTrack("ViewContent", { content_category: "commencer" }); }, []);
 
   const step: CmStep | null = index < steps.length ? steps[index] : null;
@@ -136,9 +142,9 @@ export function CommencerOnboarding({ content, welcome = KOJI_WELCOME, initialSt
     const fromStep = steps[from] ?? null;
     const toStep = steps[target] ?? null;
     const pushy = (s: CmStep | null) => s === null || PUSHY.includes(s.type);
-    const kind: Nav["kind"] = fromStep?.type === "splash" ? "dissolve" : pushy(fromStep) && pushy(toStep) ? "push" : "fade";
+    const kind: Nav["kind"] = pushy(fromStep) && pushy(toStep) ? "push" : "fade";
     setNav({ kind, dir: target > from ? 1 : -1 });
-    if (fromStep && fromStep.type !== "splash" && fromStep.type !== "loader") fx.next();
+    if (fromStep && fromStep.type !== "loader") fx.next();
     setIndex(target);
   }, [steps, total]);
 
@@ -180,8 +186,8 @@ export function CommencerOnboarding({ content, welcome = KOJI_WELCOME, initialSt
 
   const showBar = step !== null && !NO_BAR.includes(step.type);
   const showHeader = showBar || isPaywall;
-  // Full-colour screens: the brand splash and the plan loader.
-  const dark = step?.type === "loader" || step?.type === "splash";
+  // Full-colour screen: the plan loader.
+  const dark = step?.type === "loader";
   const variants = useMemo(() => screenVariants(reduce), [reduce]);
 
   // iOS tints its status bar and toolbar from what it reads at the page's top and bottom edges
@@ -201,7 +207,7 @@ export function CommencerOnboarding({ content, welcome = KOJI_WELCOME, initialSt
   return (
     <div className="z-50 flex flex-col overflow-hidden font-sans" style={{ position: "fixed", inset: 0, background: "#fff", color: P.text }}>
       <style dangerouslySetInnerHTML={{ __html: GLOBAL_CSS }} />
-      {/* Coloured screens (splash, plan loader): a layer over the white page */}
+      {/* Coloured screen (plan loader): a layer over the white page */}
       <div className="pointer-events-none absolute inset-0" style={{ background: P.purple, opacity: dark ? 1 : 0 }} aria-hidden />
       <EdgeStrips top={edgeColor} bottom={bottomTint ?? (dark ? P.purple : "#ffffff")} />
       {/* Paywall backdrop: from the very top edge of the screen, behind the header */}
@@ -276,7 +282,6 @@ function EdgeStrips({ top, bottom }: { top: string; bottom: string }) {
 function Screen(props: { ui: CmUi; locale: CmLocale; opening: boolean; onFirstTap: () => void; onEarned: (e: Earned) => void; onBottomTint: (c: string | null) => void; step: CmStep; answers: Answers; setAnswer: (id: string, values: string[]) => void; time: TimeChoice | null; setTime: (t: TimeChoice) => void; goalDateLabel: string | null; onNext: () => void; onEmail: (email: string) => void; level: number; levelLabel: string; minutes: number; whenLabel: string; arabic: string }) {
   const { step, onNext } = props;
   switch (step.type) {
-    case "splash": return <SplashScreen step={step} onDone={onNext} />;
     case "welcome": return <WelcomeScreen step={step} onNext={() => { props.onFirstTap(); onNext(); }} />;
     case "question": return <QuestionScreen ui={props.ui} cont={props.ui.continue} step={step} selected={props.answers[step.id] ?? []} onChange={(v) => props.setAnswer(step.id, v)} onNext={onNext} />;
     case "chart": return <ChartScreen cont={props.ui.continue} step={step} onNext={onNext} />;
@@ -292,85 +297,47 @@ function Screen(props: { ui: CmUi; locale: CmLocale; opening: boolean; onFirstTa
 }
 
 /* ------------------------------------------------------------------ */
-/* Splash                                                               */
+/* Early taps                                                           */
 
 /**
- * Brand splash: only Koji's eyes on the brand colour, so the whole screen reads as his face,
- * with the wordmark at the bottom. The eyes open, look left and right and blink; the funnel
- * moves on once that little scene has played. A tap skips it.
+ * A tap made before the page has finished waking up would be lost, on the screen where it matters
+ * most. This tiny script, part of the page itself, remembers it; the first screen answers it as
+ * soon as it can.
  */
-function SplashScreen({ step, onDone }: { step: Step<"splash">; onDone: () => void }) {
-  const reduce = useReducedMotion();
-  const timer = useRef<number | null>(null);
-  // Counted from the moment the eyes start moving; capped so a blocked animation never traps the visitor.
-  const onStart = useCallback(() => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(onDone, 2000);
-  }, [onDone]);
+type EarlyTapWindow = Window & { __cmReady?: boolean; __cmTap?: string };
+const EARLY_TAP_JS = `document.addEventListener("click",function(e){var b=!window.__cmReady&&e.target.closest&&e.target.closest("[data-choice]");if(b){window.__cmTap=b.getAttribute("data-choice");b.style.opacity=".55"}},true)`;
+const EarlyTapScript = () => <script dangerouslySetInnerHTML={{ __html: EARLY_TAP_JS }} />;
+function useEarlyTap(active: boolean, answer: (choice: string) => void) {
   useEffect(() => {
-    timer.current = window.setTimeout(onDone, reduce ? 900 : 3500);
-    return () => { if (timer.current !== null) window.clearTimeout(timer.current); };
-  }, [onDone, reduce]);
-  return (
-    <button type="button" onClick={onDone} className="relative block h-full w-full select-none" style={{ background: P.purple }} aria-label={`${step.brand} — ${step.tagline}`}>
-      <span className="absolute inset-0 flex items-center justify-center">
-        <SplashEyes className="h-72 w-72" onStart={onStart} />
-      </span>
-      <motion.span className="absolute inset-x-0 block text-center font-display text-[2.125rem] font-semibold lowercase leading-none text-white" style={{ bottom: "max(36px, calc(env(safe-area-inset-bottom) + 20px))", letterSpacing: "-0.01em" }} initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { delay: 0.15, duration: 0.4, ease: EASE_OUT }} aria-hidden>
-        {step.brand}
-      </motion.span>
-    </button>
-  );
+    if (!active) return;
+    const w = window as EarlyTapWindow;
+    w.__cmReady = true;
+    const early = w.__cmTap;
+    delete w.__cmTap;
+    if (!early) return;
+    document.querySelectorAll<HTMLElement>("[data-choice]").forEach((b) => { b.style.opacity = ""; });
+    answer(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 }
 
 /* ------------------------------------------------------------------ */
-/* Welcome — Koji intro, compact (no dead space)                        */
+/* Welcome — Koji's greeting                                            */
 
-/** Side of the square frame Koji's intro animation is drawn in (px). */
-const INTRO_FRAME = 380;
-// Measured on the animation: Koji shoots up from the bottom of the frame, jumps almost to its
-// top, then settles in the middle (between 32 % and 69 % of the height). The stage shows the
-// whole travel so nothing is ever cut; the bubble and the headline use the room he leaves once
-// he has landed.
-const INTRO_TOP = 0.08;      // part of the frame hidden above the stage
-const INTRO_HEIGHT = 0.89;   // part of the frame the stage shows
-const INTRO_REST_TOP = 0.32; // top of Koji at rest
-const INTRO_REST_BOTTOM = 0.69;
-
+/**
+ * Everything is there from the first instant, whatever the phone: the words, the button, and a
+ * picture of Koji. His animation takes over in place once its engine has arrived.
+ */
 function WelcomeScreen({ step, onNext }: { step: Step<"welcome">; onNext: () => void }) {
-  const reduce = useReducedMotion();
-  // The words arrive once Koji has landed (about 0.95 s into his animation).
-  const [landed, setLanded] = useState(false);
-  // Koji's frame is opaque white: he is brought in once the coloured splash has fully faded.
-  const [onStage, setOnStage] = useState(false);
-  useEffect(() => {
-    const t = window.setTimeout(() => setOnStage(true), 280);
-    return () => window.clearTimeout(t);
-  }, []);
-  const landTimer = useRef<number | null>(null);
-  const onPlayStart = useCallback(() => {
-    if (landTimer.current === null) landTimer.current = window.setTimeout(() => setLanded(true), 950);
-  }, []);
-  useEffect(() => {
-    if (reduce) setLanded(true);
-    const fallback = window.setTimeout(() => setLanded(true), 3200); // animation blocked or slow to load
-    return () => { window.clearTimeout(fallback); if (landTimer.current !== null) window.clearTimeout(landTimer.current); };
-  }, [reduce]);
-  // Short phones: a smaller Koji and headline, so the demonstration stays above the button.
-  const [short, setShort] = useState(false);
-  useEffect(() => { setShort(window.innerHeight < 720); }, []);
-  const F = short ? 300 : INTRO_FRAME;
-  const stageH = F * INTRO_HEIGHT;
-  const restTop = (INTRO_REST_TOP - INTRO_TOP) * F;
-  const restBottom = (INTRO_REST_BOTTOM - INTRO_TOP) * F;
-  const say = { duration: reduce ? 0 : 0.4, ease: EASE_OUT };
+  useEarlyTap(true, onNext);
   return (
     <Shell
       center
       align="center"
       footer={
         <>
-          <PrimaryButton onClick={onNext}>{step.cta}</PrimaryButton>
+          <EarlyTapScript />
+          <div data-choice="next"><PrimaryButton onClick={onNext}>{step.cta}</PrimaryButton></div>
           {(step.signinText || step.signinCta) && (
             <p className="text-center text-[0.875rem]" style={{ color: P.soft }}>
               {step.signinText} <a href="/auth/login" className="font-semibold underline-offset-2" style={{ color: P.purple }}>{step.signinCta}</a>
@@ -379,19 +346,14 @@ function WelcomeScreen({ step, onNext }: { step: Step<"welcome">; onNext: () => 
         </>
       }
     >
-      <div className="relative w-full overflow-hidden" style={{ height: stageH }}>
-        <div className="absolute left-1/2" style={{ width: F, height: F, top: -INTRO_TOP * F, marginLeft: -F / 2 }}>
-          {onStage && <OnboardingMascot phase="intro" onPlayStart={onPlayStart} />}
-        </div>
-        <div className="absolute inset-x-0 z-10 flex justify-center" style={{ bottom: stageH - restTop + 16 }}>
-          <motion.div initial={false} animate={{ opacity: landed ? 1 : 0, y: landed ? 0 : 8, scale: landed ? 1 : 0.94 }} transition={say} style={{ transformOrigin: "50% 100%" }}>
-            <Bubble tail="bottom"><p className="font-heading text-[1.0625rem] font-bold leading-snug" style={{ color: P.text }}>{step.headline}</p></Bubble>
-          </motion.div>
-        </div>
+      <Bubble tail="bottom"><p className="font-heading text-[1.0625rem] font-bold leading-snug" style={{ color: P.text }}>{step.headline}</p></Bubble>
+      {/* Koji fills 43 % × 36 % of his square frame, a little above its middle. */}
+      <div className="relative mt-4 h-[118px] w-[142px] [@media(min-height:720px)]:h-[150px] [@media(min-height:720px)]:w-[180px]">
+        <div className="absolute left-1/2 top-1/2 aspect-square h-[270%] -translate-x-1/2 -translate-y-[48.5%]"><OnboardingMascot phase="question" still="/koji-still-2.webp" /></div>
       </div>
-      <motion.h1 className={`relative z-10 max-w-[21rem] font-heading font-extrabold leading-[1.1] ${short ? "text-[1.875rem]" : "text-[2.125rem] sm:text-[2.5rem]"}`} style={{ marginTop: -(stageH - restBottom) + (short ? 14 : 24), color: P.text, letterSpacing: "-0.02em", textWrap: "balance" as never }} initial={false} animate={{ opacity: landed ? 1 : 0, y: landed ? 0 : 12 }} transition={{ ...say, delay: reduce ? 0 : 0.12 }}>
+      <h1 className="relative z-10 mt-6 max-w-[21rem] font-heading text-[1.875rem] font-extrabold leading-[1.1] sm:text-[2.5rem] [@media(min-height:720px)]:text-[2.125rem]" style={{ color: P.text, letterSpacing: "-0.02em", textWrap: "balance" as never }}>
         {rich(step.tagline)}
-      </motion.h1>
+      </h1>
     </Shell>
   );
 }
@@ -642,13 +604,6 @@ const OK_SOFT = "#E9F9EC";
 const BAD_RED = "#D93A3A";
 const BAD_SOFT = "#FDEEEE";
 
-/**
- * A tap made before the page has finished waking up would be lost, on the screen where it matters
- * most. This tiny script, part of the page itself, remembers it; the lesson answers it on arrival.
- */
-type EarlyTap = Window & { __cmReady?: boolean; __cmTap?: string };
-const EARLY_TAP_JS = `document.addEventListener("click",function(e){var b=!window.__cmReady&&e.target.closest&&e.target.closest("[data-choice]");if(b){window.__cmTap=b.getAttribute("data-choice");b.style.outline="2px solid ${P.purple}"}},true)`;
-
 function LessonScreen({ ui, locale, opening, onFirstTap, step, onNext, onEarned, onBottomTint }: { ui: CmUi; locale: CmLocale; /** The lesson is the very first screen of the visit. */ opening: boolean; onFirstTap: () => void; step: Step<"lesson">; onNext: () => void; onEarned: (e: Earned) => void; onBottomTint: (c: string | null) => void }) {
   const reduce = useReducedMotion();
   const L = ui.lesson;
@@ -691,17 +646,7 @@ function LessonScreen({ ui, locale, opening, onFirstTap, step, onNext, onEarned,
       setXp((x) => x + 5);
     }
   };
-  useEffect(() => {
-    if (!opening) return;
-    const w = window as EarlyTap;
-    w.__cmReady = true;
-    const early = w.__cmTap;
-    delete w.__cmTap;
-    if (!early) return;
-    document.querySelectorAll<HTMLElement>("[data-choice]").forEach((b) => { b.style.outline = ""; });
-    choose(early);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEarlyTap(opening, choose);
   const next = () => {
     fx.next();
     setPicked(null);
@@ -777,7 +722,7 @@ function LessonScreen({ ui, locale, opening, onFirstTap, step, onNext, onEarned,
   return (
     <div className="relative flex h-full min-h-0 w-full flex-col">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-5 pb-44 pt-4">
-        {opening && <script dangerouslySetInnerHTML={{ __html: EARLY_TAP_JS }} />}
+        {opening && <EarlyTapScript />}
         {/* First screen of the visit: whose page this is, and the way in for members */}
         {opening && i === 0 && (
           <div className="mb-4 flex items-center justify-between">
@@ -797,7 +742,7 @@ function LessonScreen({ ui, locale, opening, onFirstTap, step, onNext, onEarned,
         </div>}
 
         <div className={opening && i === 0 ? "" : "mt-6"}>
-          <KojiSays size={64} mascot={<OnboardingMascot phase="question" replayKey={okReplay} still={opening ? "/koji-still.png" : undefined} />}>
+          <KojiSays size={64} mascot={<OnboardingMascot phase="question" replayKey={okReplay} still={opening ? "/koji-still-2.webp" : undefined} />}>
             {i === 0 ? (
               <>
                 <h1 className="font-heading text-[1.125rem] font-bold leading-snug" style={{ color: P.text, textWrap: "balance" as never }}>{rich(opening && inFatiha ? L.firstAsk : step.headline)}</h1>

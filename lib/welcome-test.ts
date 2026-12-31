@@ -7,9 +7,9 @@ import { appSetting } from "@/db/schema";
 import type { CmStep } from "@/lib/commencer-shared";
 
 /**
- * Test of the first screen of the onboarding. Side A is the welcome with Koji (brand splash,
- * then his greeting); side B opens straight on the first word of the mini-lesson, readable as
- * soon as the page arrives. Sides are drawn once per browser (`ql_wv` cookie, set by the
+ * Test of the first screen of the onboarding. Side A is the welcome with Koji (his greeting
+ * and the promise); side B opens straight on the first word of the mini-lesson. Both are
+ * readable as soon as the page arrives. Sides are drawn once per browser (`ql_wv` cookie, set by the
  * middleware), independently of the price test, so each test can be read on its own.
  */
 export type WelcomeSide = "A" | "B";
@@ -17,7 +17,7 @@ export type WelcomeTest = { /** "test": half and half. "A" / "B": everyone gets 
 
 export const WELCOME_TEST_KEY = "commencer_welcome_test";
 export const WELCOME_COOKIE = "ql_wv";
-const DEFAULT: WelcomeTest = { mode: "test", startedAt: "2026-12-31T00:00:00.000Z" };
+const DEFAULT: WelcomeTest = { mode: "test", startedAt: "2026-12-31T00:30:00.000Z" };
 
 function clean(raw: unknown): WelcomeTest {
   const v = (raw ?? {}) as Partial<WelcomeTest>;
