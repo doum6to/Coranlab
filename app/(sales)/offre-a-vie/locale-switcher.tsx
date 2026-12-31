@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Globe } from "lucide-react";
 
+import { COMMENCER_PATHS } from "@/lib/commencer-paths";
 import { LOCALES, offerPath, type Locale } from "@/lib/i18n/locales";
 
 /** Compact FR · EN · ES switcher linking to each locale's product landing. */
@@ -12,7 +13,7 @@ export function LocaleSwitcher({ current }: { current: Locale }) {
         <span key={l} className="flex items-center gap-1.5">
           {i > 0 && <span className="text-neutral-300">·</span>}
           <Link
-            href={offerPath(l)}
+            href={l === "fr" ? offerPath(l) : COMMENCER_PATHS[l]}
             aria-current={l === current ? "true" : undefined}
             className={
               l === current

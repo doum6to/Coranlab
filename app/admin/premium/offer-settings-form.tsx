@@ -343,8 +343,10 @@ export function OfferSettingsForm({
           Prix par langue (landing produit + Stripe)
         </span>
         <p className="mb-3 text-xs text-neutral-400">
-          Le prix affiché sur /offre-a-vie, /en/offre-a-vie et /es/offre-a-vie,
-          et le montant + la devise réellement débités au paiement Stripe.
+          Le prix affiché sur /offre-a-vie, et le montant + la devise réellement
+          débités au paiement Stripe. Les lignes anglaise et espagnole ne servent
+          plus : ces pages mènent maintenant à /start et /empezar, qui ont leur
+          propre prix.
         </p>
         <div className="space-y-2">
           {LOCALES.map((loc) => (

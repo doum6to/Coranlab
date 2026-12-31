@@ -70,11 +70,6 @@ export const metadata: Metadata = {
   },
   alternates: {
     canonical: "https://www.quranlab.app/offre-a-vie",
-    languages: {
-      fr: "https://www.quranlab.app/offre-a-vie",
-      en: "https://www.quranlab.app/en/offre-a-vie",
-      es: "https://www.quranlab.app/es/offre-a-vie",
-    },
   },
 };
 

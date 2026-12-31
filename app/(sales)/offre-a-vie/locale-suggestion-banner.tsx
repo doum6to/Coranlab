@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { X } from "lucide-react";
 
+import { COMMENCER_PATHS } from "@/lib/commencer-paths";
 import {
   localeFromBrowser,
   offerPath,
@@ -49,7 +50,7 @@ export function LocaleSuggestionBanner({ current }: { current: Locale }) {
         <span className="text-sm">{t.text}</span>
         <div className="flex items-center gap-2">
           <Link
-            href={offerPath(suggest)}
+            href={suggest === "fr" ? offerPath(suggest) : COMMENCER_PATHS[suggest]}
             className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-neutral-950 hover:bg-neutral-100"
           >
             {t.cta}

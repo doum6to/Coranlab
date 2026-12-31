@@ -56,6 +56,16 @@ const nextConfig = {
   // Strict mode for cleaner renders
   reactStrictMode: true,
 
+  // The old English and Spanish offers sold an ebook that only exists in French: their links now
+  // open the start of the app in that language. Not permanent, so the pages can come back once
+  // the book is translated. Campaign parameters are kept.
+  async redirects() {
+    return [
+      { source: "/en/offre-a-vie:version(|-v4)", destination: "/start", permanent: false },
+      { source: "/es/offre-a-vie:version(|-v4)", destination: "/empezar", permanent: false },
+    ];
+  },
+
   async headers() {
     return [
       {
