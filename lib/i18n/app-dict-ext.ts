@@ -485,7 +485,7 @@ export const EXT_EN: AppStringsExt = {
       "Premium access has been added to your existing account. Log in with your usual password to open the app.",
     activatedNew:
       "Your Premium account is ready. You're logged in: open the app whenever you like.",
-    documents: "Your documents (PDF): Understand 85% of the Qur'an",
+    documents: "Your documents (PDF, in French): Understand 85% of the Qur'an",
     pdfDocument: "PDF document",
     logIn: "Log in",
     openApp: "Open the app",
@@ -522,7 +522,7 @@ export const EXT_EN: AppStringsExt = {
     keys: "Keys",
     later: "Later",
     gotIt: "Got it",
-    allDocuments: "All documents (PDF)",
+    allDocuments: "All documents (PDF, in French)",
   },
   practiceModal: {
     title: "Practice lesson",
@@ -865,7 +865,7 @@ export const EXT_ES: AppStringsExt = {
       "Tu acceso Premium se ha añadido a tu cuenta existente. Inicia sesión con tu contraseña habitual para abrir la aplicación.",
     activatedNew:
       "Tu cuenta Premium está lista. Ya has iniciado sesión: puedes abrir la aplicación cuando quieras.",
-    documents: "Tus documentos (PDF): Entender el 85% del Corán",
+    documents: "Tus documentos (PDF, en francés): Entender el 85% del Corán",
     pdfDocument: "Documento PDF",
     logIn: "Iniciar sesión",
     openApp: "Abrir la aplicación",
@@ -902,7 +902,7 @@ export const EXT_ES: AppStringsExt = {
     keys: "Llaves",
     later: "Más tarde",
     gotIt: "Entendido",
-    allDocuments: "Todos los documentos (PDF)",
+    allDocuments: "Todos los documentos (PDF, en francés)",
   },
   practiceModal: {
     title: "Lección de práctica",
