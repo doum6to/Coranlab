@@ -324,7 +324,7 @@ function Summary({ summary, days }: { summary: { d7: Stage; d30: Stage }; days: 
 
   return (
     <div>
-      <h3 className="text-sm font-bold text-neutral-900">En un coup d&apos;œil ({fixedRecently() ? "depuis le 13 décembre" : "30 derniers jours"}, français et anglais réunis)</h3>
+      <h3 className="text-sm font-bold text-neutral-900">En un coup d&apos;œil ({fixedRecently() ? "depuis le 13 décembre" : "30 derniers jours"}, toutes les langues réunies)</h3>
       {fixedRecently() && (
         <p className="mt-1 rounded-lg bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-900">
           Jusqu&apos;au 13 décembre, les visiteurs non connectés n&apos;étaient pas enregistrés (seuls les achats l&apos;étaient). Les chiffres repartent donc de cette date : laisse passer une à deux semaines avant de conclure.

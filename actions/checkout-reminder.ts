@@ -9,6 +9,13 @@ export async function getCheckoutReminderStats(): Promise<ReminderStats | { erro
   return (await reminderStats()) ?? { error: "Lecture impossible." };
 }
 
+/** Admin: writes to the older payments that the daily run never reached. One batch; the card calls it until none is left. */
+export async function sendMissedReminders(): Promise<ReminderStats | { error: string }> {
+  if (!isAdminAuthed()) return { error: "Unauthorized" };
+  await runCheckoutReminders("admin", undefined, undefined, true);
+  return (await reminderStats()) ?? { error: "Lecture impossible." };
+}
+
 /** Admin: sends now the reminders that are due, without waiting for the daily run. */
 export async function sendCheckoutRemindersNow(): Promise<ReminderStats | { error: string }> {
   if (!isAdminAuthed()) return { error: "Unauthorized" };

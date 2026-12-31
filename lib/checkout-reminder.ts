@@ -27,6 +27,8 @@ const HOUR = 3_600_000;
 const WAIT_MS = 3 * HOUR;
 /** Older than this, the moment has passed: no reminder. */
 const MAX_AGE_MS = 5 * 24 * HOUR;
+/** Payments the daily run never reached (it was not running yet): the admin can still write to them, up to this age. */
+const MISSED_MAX_AGE_MS = 30 * 24 * HOUR;
 /** Someone who abandons again gets a new reminder only after this long. */
 const QUIET_MS = 14 * 24 * HOUR;
 /** Per run, so that a run always ends within the time a request is given. */
@@ -178,11 +180,11 @@ const resendSender: Sender = async (to, subject, html) => {
   return res.error ? { ok: false, error: `${res.error.name}: ${res.error.message}` } : { ok: true };
 };
 
-/** Never dealt with, or refused by the mail service; opened long enough ago, not too long ago. */
-const isDue = (now: Date) => and(
+/** Never dealt with, or refused by the mail service; opened long enough ago, not too long ago. `missed`: the older ones instead. */
+const isDue = (now: Date, missed: boolean) => and(
   or(isNull(checkoutIntent.reminderSentAt), eq(checkoutIntent.reminderOutcome, "failed")),
-  lte(checkoutIntent.startedAt, new Date(now.getTime() - WAIT_MS)),
-  gte(checkoutIntent.startedAt, new Date(now.getTime() - MAX_AGE_MS)),
+  lte(checkoutIntent.startedAt, new Date(now.getTime() - (missed ? MAX_AGE_MS : WAIT_MS))),
+  gte(checkoutIntent.startedAt, new Date(now.getTime() - (missed ? MISSED_MAX_AGE_MS : MAX_AGE_MS))),
 );
 
 async function saveLastRun(run: LastRun): Promise<void> {
@@ -194,12 +196,12 @@ async function saveLastRun(run: LastRun): Promise<void> {
   }
 }
 
-/** Sends the reminders that are due: once a day by the schedule, or from the admin. `send` is replaceable for tests. */
-export async function runCheckoutReminders(by: LastRun["by"], send: Sender = resendSender, now = new Date()): Promise<LastRun> {
+/** Sends the reminders that are due: once a day by the schedule, or from the admin. `send` is replaceable for tests; `missed` writes to the older payments nobody was reminded of. */
+export async function runCheckoutReminders(by: LastRun["by"], send: Sender = resendSender, now = new Date(), missed = false): Promise<LastRun> {
   const out: ReminderRun = { due: 0, sent: 0, skippedPaid: 0, skippedOptedOut: 0, failed: 0 };
   let error: string | null = null;
   try {
-    error = await sendDue(out, send, now);
+    error = await sendDue(out, send, now, missed);
   } catch (e) {
     console.error("[checkout-reminder] run stopped:", (e as Error)?.message || e);
     error = ((e as Error)?.message || String(e)).slice(0, 200);
@@ -210,13 +212,13 @@ export async function runCheckoutReminders(by: LastRun["by"], send: Sender = res
 }
 
 /** Fills `out` as it goes. Returns the last refusal, if any. */
-async function sendDue(out: ReminderRun, send: Sender, now: Date): Promise<string | null> {
+async function sendDue(out: ReminderRun, send: Sender, now: Date, missed: boolean): Promise<string | null> {
   let refusal: string | null = null;
   await ensureTable();
   const due = await db
     .select()
     .from(checkoutIntent)
-    .where(isDue(now))
+    .where(isDue(now, missed))
     .orderBy(desc(checkoutIntent.startedAt))
     .limit(BATCH);
   out.due = due.length;
@@ -248,7 +250,7 @@ async function sendDue(out: ReminderRun, send: Sender, now: Date): Promise<strin
     const taken = await db
       .update(checkoutIntent)
       .set({ reminderSentAt: now, reminderOutcome: "sending" })
-      .where(and(eq(checkoutIntent.email, intent.email), isDue(now)))
+      .where(and(eq(checkoutIntent.email, intent.email), isDue(now, missed)))
       .returning({ email: checkoutIntent.email });
     if (!taken.length) continue;
     if (out.sent + out.failed > 0) await new Promise((r) => setTimeout(r, GAP_MS));
@@ -285,6 +287,8 @@ export type ReminderStats = {
   sent: number; resumed: number; bought: number;
   /** Payments opened by someone whose e-mail is known, and what became of the ones not written to. */
   known: number; waiting: number; refused: number; paid: number; optedOut: number;
+  /** Too old for the daily run, never written to and not paid; and opened within the last three hours. */
+  missed: number; justOpened: number;
   lastRun: LastRun | null;
 };
 
@@ -299,7 +303,9 @@ export async function reminderStats(): Promise<ReminderStats | null> {
              COUNT(*)::int AS known,
              COUNT(*) FILTER (WHERE (i.reminder_sent_at IS NULL OR i.reminder_outcome = 'failed') AND i.started_at <= now() - interval '3 hours' AND i.started_at >= now() - interval '5 days')::int AS waiting,
              COUNT(*) FILTER (WHERE i.reminder_outcome = 'failed')::int AS refused,
-             COUNT(*) FILTER (WHERE i.reminder_outcome = 'paid')::int AS paid,
+             COUNT(*) FILTER (WHERE i.reminder_outcome = 'paid' OR (i.reminder_sent_at IS NULL AND i.started_at < now() - interval '5 days' AND EXISTS (SELECT 1 FROM course_purchase p WHERE lower(p.email) = i.email)))::int AS paid,
+             COUNT(*) FILTER (WHERE i.reminder_sent_at IS NULL AND i.started_at < now() - interval '5 days' AND NOT EXISTS (SELECT 1 FROM course_purchase p WHERE lower(p.email) = i.email))::int AS missed,
+             COUNT(*) FILTER (WHERE i.reminder_sent_at IS NULL AND i.started_at > now() - interval '3 hours')::int AS just_opened,
              COUNT(*) FILTER (WHERE i.reminder_outcome = 'opted_out')::int AS opted_out
       FROM checkout_intent i
       WHERE COALESCE(i.reminder_sent_at, i.started_at) > now() - interval '30 days'
@@ -309,7 +315,7 @@ export async function reminderStats(): Promise<ReminderStats | null> {
     try { lastRun = last?.value ? (JSON.parse(last.value) as LastRun) : null; } catch { /* unreadable: shown as never run */ }
     const r = ((res as unknown as { rows?: Record<string, unknown>[] }).rows ?? [])[0];
     const n = (k: string) => Number(r?.[k] ?? 0);
-    return { sent: n("sent"), resumed: n("resumed"), bought: n("bought"), known: n("known"), waiting: n("waiting"), refused: n("refused"), paid: n("paid"), optedOut: n("opted_out"), lastRun };
+    return { sent: n("sent"), resumed: n("resumed"), bought: n("bought"), known: n("known"), waiting: n("waiting"), refused: n("refused"), paid: n("paid"), optedOut: n("opted_out"), missed: n("missed"), justOpened: n("just_opened"), lastRun };
   } catch (e) {
     console.error("[checkout-reminder] stats failed:", (e as Error)?.message || e);
     return null;
