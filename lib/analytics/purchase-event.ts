@@ -50,7 +50,9 @@ export async function recordPurchaseEvent(session: Stripe.Checkout.Session) {
           ? "/pack-coran"
           : offer === "coran_ebook30"
             ? "/coran-30-jours"
-            : pathForVariant(variant);
+            : offer === "guide_85"
+              ? "/85motscoran"
+              : pathForVariant(variant);
     await db.insert(analyticsEvent).values({
       event: "purchase",
       path,

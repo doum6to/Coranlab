@@ -1,291 +1,224 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, Infinity as InfinityIcon, Sparkles } from "lucide-react";
+import { Gift } from "lucide-react";
 
-import { LandingMascot } from "@/components/landing-mascot";
-import { PricingCards } from "./pricing-cards";
-import { Faq } from "./faq";
-import { ExerciseCarousel } from "./exercise-carousel";
-import { Testimonials } from "./testimonials";
+import { isAppGiftActive } from "@/lib/app-gift";
+import { BuyButton, StickyBuy } from "./buy-button";
+import { GuideComments } from "./guide-comments";
+import { KojiHead } from "./koji-head";
 import { TrackView } from "./track-view";
-import { PremiumCta } from "./premium-cta";
+import { TryExercise, TryWords } from "./try-words";
+import s from "./page.module.css";
 
 export const dynamic = "force-static";
+// Rebuilt every hour, so the gift disappears by itself when it ends.
 export const revalidate = 3600;
 
+const URL = "https://www.quranlab.app/85motscoran";
+const TITLE = "85 % des mots du Coran, le guide PDF";
+const DESCRIPTION =
+  "Apprends d'abord les mots que tu entends tout le temps dans le Coran. 460 mots en 35 listes, chacun avec son verset, en arabe, en phonétique et en français.";
+
 export const metadata: Metadata = {
-  title:
-    "Quranlab — Comprends 85% du Coran. Essai 7 jours gratuit.",
-  description:
-    "L'application qui t'enseigne le vocabulaire du Coran par la répétition espacée. 5 minutes par jour. 7 jours offerts, puis 14,97€/mois.",
-  keywords: [
-    "apprendre les mots du coran",
-    "vocabulaire coranique",
-    "application coran",
-    "essai gratuit coran",
-    "85% coran",
-    "apprendre l'arabe coranique",
-  ],
+  title: `${TITLE} | Quranlab`,
+  description: DESCRIPTION,
   openGraph: {
-    title: "Quranlab — Comprends 85% du Coran",
-    description:
-      "Répétition espacée. 5 minutes par jour. Essai 7 jours gratuit.",
-    url: "https://www.quranlab.app/85motscoran",
+    title: TITLE,
+    description: DESCRIPTION,
+    url: URL,
     siteName: "Quranlab",
     locale: "fr_FR",
     type: "website",
     images: [
       {
-        url: "https://www.quranlab.app/og.png",
+        url: "https://www.quranlab.app/85mots/partage.jpg",
         width: 1200,
         height: 630,
-        alt: "Quranlab — 85% des mots du Coran",
+        alt: "85 % des mots du Coran",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Quranlab — Comprends 85% du Coran",
-    description: "Essai 7 jours gratuit.",
-    images: ["https://www.quranlab.app/og.png"],
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["https://www.quranlab.app/85mots/partage.jpg"],
   },
-  alternates: { canonical: "https://www.quranlab.app/85motscoran" },
+  alternates: { canonical: URL },
 };
 
+const PAGES = [
+  "le mot comment, kayfa, avec un chameau",
+  "le mot ceux-ci",
+  "la mer, bahr",
+  "les mots comme, pour et de",
+  "la ville, madîna",
+  "le verbe porter, hamala",
+  "trois questions pour t'entraîner",
+  "la fiche mémo d'une liste",
+];
+
 export default function Page85MotsCoran() {
+  const gift = isAppGiftActive();
+  const cta = gift ? "Je veux le guide et l'app" : "Je veux le guide";
+
   return (
-    <div className="w-full bg-[#FAF8F3] text-neutral-900">
+    <main className={s.page}>
       <TrackView />
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/*  HERO                                                          */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section className="relative overflow-hidden">
-        {/* Subtle ornamental Arabic calligraphy in background */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center justify-center select-none"
-        >
-          <span
-            dir="rtl"
-            className="font-arabic text-[240px] sm:text-[360px] lg:text-[480px] font-bold text-neutral-900/[0.04] leading-none"
-          >
-            اقْرَأْ
+      {gift && (
+        <div className={s.gift}>
+          <Gift size={22} aria-hidden />
+          <span>
+            Jusqu&apos;au Ramadan, l&apos;app Quranlab est offerte à vie avec le
+            guide
           </span>
         </div>
+      )}
 
-        <div className="relative max-w-[1040px] mx-auto px-6 sm:px-8 pt-8 sm:pt-10 pb-16 sm:pb-24">
-          <div className="max-w-[720px] mx-auto text-center">
-            <Link
-              href="/"
-              className="flex justify-center"
-              aria-label="Accueil Quranlab"
-            >
-              <Image
-                src="/quranlab-logo.svg"
-                alt="Quranlab"
-                width={180}
-                height={72}
-                priority
-                className="h-14 sm:h-16 w-auto"
-              />
-            </Link>
-
-            <div className="mt-16 sm:mt-24 inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1 text-[11px] font-medium text-neutral-600 tracking-wide uppercase">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#6967fb]" />
-              Essai 7 jours offerts
-            </div>
-
-            <h1 className="mt-7 font-serif text-[48px] sm:text-[68px] lg:text-[84px] leading-[0.95] tracking-tight text-neutral-950">
-              Comprends{" "}
-              <span className="italic text-[#6967fb]">85% du Coran</span>.
-            </h1>
-
-            <p className="mt-6 text-lg sm:text-xl text-neutral-600 leading-relaxed max-w-[520px] mx-auto">
-              Cinq minutes par jour. La répétition espacée fait le reste.
+      <section className={s.hero}>
+        <div className={s.in}>
+          <Link href="/" className={s.logo} aria-label="Accueil Quranlab">
+            <Image src="/quranlab-logo.svg" alt="Quranlab" width={110} height={44} priority />
+          </Link>
+          <h1>Apprends d&apos;abord les mots que tu entends tout le temps.</h1>
+        </div>
+        <KojiHead />
+        <div className={s.under}>
+          <div className={s.in}>
+            <p>
+              85 % des mots du Coran dans un guide PDF
+              {gift && ", avec l'accès à vie à l'app"}.
             </p>
-
-            <div className="mt-10 flex flex-col items-center gap-4">
-              <LandingMascot
-                src="/animations/eyes_down.riv"
-                animationName="eyes down"
-                className="w-[192px] h-[192px] sm:w-[240px] sm:h-[240px]"
-              />
-              <PremiumCta
-                as="link"
-                href="/auth/signup?trial=true"
-                variant="dark"
-              >
-                Commencer mon essai gratuit
-              </PremiumCta>
-            </div>
+            <BuyButton id="premier-bouton">{cta}</BuyButton>
           </div>
         </div>
       </section>
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/*  TESTIMONIALS                                                  */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section className="w-full border-t border-neutral-200/70 bg-white">
-        <div className="max-w-[1100px] mx-auto px-6 sm:px-8 py-16 sm:py-24">
-          <div className="text-center mb-12">
-            <p className="text-[11px] tracking-[0.2em] uppercase text-neutral-500">
-              Avis TikTok vérifiés
-            </p>
-            <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-neutral-950">
-              Ils ont commencé avant toi
-            </h2>
-          </div>
-          <Testimonials />
-        </div>
-      </section>
+      <TryWords />
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/*  APP PREVIEW : phone mockups carousel                           */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section className="w-full border-t border-neutral-200/70 bg-[#FAF8F3] overflow-hidden">
-        <div className="max-w-[1040px] mx-auto px-6 sm:px-8 pt-16 sm:pt-24 pb-8 sm:pb-10">
-          <div className="text-center">
-            <p className="text-[11px] tracking-[0.2em] uppercase text-neutral-500">
-              L&apos;application
-            </p>
-            <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-neutral-950">
-              Ce qui se passe à l&apos;intérieur
-            </h2>
-            <p className="mt-4 text-base text-neutral-600 max-w-[440px] mx-auto">
-              Des leçons courtes, des exercices variés, une progression qui
-              s&apos;adapte à ton rythme.
-            </p>
-          </div>
-        </div>
-        <ExerciseCarousel />
-      </section>
+      <div className={s.in}>
+        <p>
+          Dhâlika, lâ et fî sont dans les premières listes de mon guide. Ce sont
+          des petits mots, on passe souvent dessus sans y faire attention, alors
+          qu&apos;ils reviennent partout dans le Coran.
+        </p>
+        <p>
+          Il y a 460 mots, rangés en 35 listes : les petits mots d&apos;abord,
+          puis les noms (Allah, les prophètes, la foi, le Jour dernier), et les
+          verbes à la fin. Chaque mot est montré dans un verset. À la fin de
+          chaque liste, tu as trois questions et une fiche pour réviser.
+        </p>
+      </div>
 
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/*  METHOD : 3 principles                                         */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section className="w-full border-t border-neutral-200/70 bg-white">
-        <div className="max-w-[1040px] mx-auto px-6 sm:px-8 py-16 sm:py-24">
-          <div className="text-center mb-12">
-            <p className="text-[11px] tracking-[0.2em] uppercase text-neutral-500">
-              La méthode
-            </p>
-            <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-neutral-950">
-              Pourquoi ça marche
-            </h2>
-          </div>
-
-          <div className="grid gap-px bg-neutral-200/70 border border-neutral-200/70 rounded-2xl overflow-hidden sm:grid-cols-3">
-            {[
-              {
-                icon: <BookOpen className="h-5 w-5" strokeWidth={1.5} />,
-                kicker: "Fréquence",
-                title: "85% du Coran",
-                text: "Les mots qui reviennent le plus, appris d'abord. Couverture maximale dès les premières leçons.",
-              },
-              {
-                icon: <Sparkles className="h-5 w-5" strokeWidth={1.5} />,
-                kicker: "Science",
-                title: "Répétition espacée",
-                text: "Tu revois chaque mot juste avant de l'oublier. L'algorithme s'adapte à ta mémoire.",
-              },
-              {
-                icon: <InfinityIcon className="h-5 w-5" strokeWidth={1.5} />,
-                kicker: "Rythme",
-                title: "5 minutes par jour",
-                text: "Leçons courtes, accessibles partout. La régularité bat l'intensité, chaque fois.",
-              },
-            ].map((b) => (
-              <div
-                key={b.title}
-                className="bg-white p-8 sm:p-10 flex flex-col"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-900 text-white">
-                  {b.icon}
-                </div>
-                <p className="mt-6 text-[11px] tracking-[0.2em] uppercase text-neutral-500">
-                  {b.kicker}
-                </p>
-                <h3 className="mt-2 font-serif text-xl text-neutral-950">
-                  {b.title}
-                </h3>
-                <p className="mt-3 text-sm text-neutral-600 leading-relaxed">
-                  {b.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/*  PRICING                                                       */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section
-        id="offres"
-        className="w-full border-t border-neutral-200/70 bg-[#FAF8F3]"
-      >
-        <div className="max-w-[988px] mx-auto px-6 sm:px-8 py-16 sm:py-24">
-          <div className="text-center mb-12">
-            <p className="text-[11px] tracking-[0.2em] uppercase text-neutral-500">
-              Deux offres
-            </p>
-            <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-neutral-950">
-              Trouve ta formule
-            </h2>
-          </div>
-          <PricingCards />
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/*  FAQ                                                           */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section className="w-full border-t border-neutral-200/70 bg-white">
-        <div className="max-w-[820px] mx-auto px-6 sm:px-8 py-16 sm:py-24">
-          <div className="text-center mb-10 sm:mb-12">
-            <p className="text-[11px] tracking-[0.2em] uppercase text-neutral-500">
-              FAQ
-            </p>
-            <h2 className="mt-3 font-serif text-3xl sm:text-4xl text-neutral-950">
-              Questions fréquentes
-            </h2>
-          </div>
-          <Faq />
-        </div>
-      </section>
-
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      {/*  FINAL CTA                                                     */}
-      {/* ═══════════════════════════════════════════════════════════════ */}
-      <section className="w-full border-t border-neutral-200/70 bg-[#FAF8F3]">
-        <div className="max-w-[720px] mx-auto px-6 sm:px-8 py-20 sm:py-28 text-center">
-          <LandingMascot
-            src="/animations/eyes_down.riv"
-            animationName="eyes down"
-            className="w-[100px] h-[100px] sm:w-[120px] sm:h-[120px] mx-auto"
+      <div className={s.pages} tabIndex={0} role="group" aria-label="Pages du guide">
+        {PAGES.map((alt, i) => (
+          <Image
+            key={alt}
+            src={`/85mots/page-${i + 1}.webp`}
+            alt={`Page du guide : ${alt}`}
+            width={640}
+            height={960}
+            sizes="250px"
           />
-          <h2 className="mt-6 font-serif text-3xl sm:text-5xl leading-[1.05] text-neutral-950">
-            On commence ?
-          </h2>
-          <p className="mt-5 text-base text-neutral-600">
-            Sept jours pour tester, sans condition.
+        ))}
+      </div>
+
+      <div className={s.in}>
+        <p>
+          Les pages sont faites pour ton téléphone, avec un à trois mots par
+          page. Les verbes, c&apos;est la partie la plus dure, prends ton temps
+          dessus.
+        </p>
+        <p>
+          La phonétique est écrite à côté de chaque mot. Les versets, eux, sont
+          seulement en arabe et en français, donc c&apos;est mieux si tu sais
+          déjà lire l&apos;arabe, même lentement.
+        </p>
+        {gift && (
+          <p>
+            Si tu commences maintenant, tu peux finir les 7 premières listes
+            avant le Ramadan in shâ Allah. Tu verras la différence pendant
+            tarawih, quand tu commenceras à attraper des mots au passage.
           </p>
-          <div className="mt-10 flex flex-col items-center gap-3">
-            <PremiumCta
-              as="link"
-              href="/auth/signup?trial=true"
-              variant="dark"
-            >
-              Commencer mon essai gratuit
-            </PremiumCta>
-            <p className="text-xs text-neutral-500">
-              Puis 14,97€/mois · Résiliable en 1 clic
+        )}
+
+        {gift && (
+          <>
+            <h2 className={s.sub}>L&apos;app Quranlab est offerte à vie</h2>
+            <p>
+              Le guide t&apos;explique les mots, et dans l&apos;app tu
+              t&apos;entraînes à les retenir avec des cartes à retourner, des
+              paires à relier et des questions comme celle-là :
+            </p>
+            <TryExercise />
+          </>
+        )}
+
+        <h2 className={s.sub}>Ce qu&apos;ils ont dit de la première version</h2>
+        <GuideComments />
+
+        <div className={s.offer}>
+          <Image
+            src="/85mots/couverture.webp"
+            alt="Couverture du guide"
+            width={640}
+            height={960}
+            sizes="112px"
+          />
+          <div>
+            <h2>85 % des mots du Coran</h2>
+            <div className={s.price}>9,99 €</div>
+            <p>
+              Le PDF de 326 pages, reçu par mail après le paiement
+              {gift && ", et ton accès à vie à l'app Quranlab"}. Tu paies une
+              seule fois.
             </p>
           </div>
         </div>
+        <BuyButton>{cta}</BuyButton>
+      </div>
+
+      <section className={`${s.in} ${s.qa}`}>
+        <h2>Questions</h2>
+        <h3>C&apos;est quoi, les 85 % ?</h3>
+        <p>
+          C&apos;est la part des mots du Coran que les listes couvrent. Tu vas
+          reconnaître beaucoup de mots, mais pour comprendre un verset en
+          entier, il te faudra quand même un tafsir.
+        </p>
+        {gift && (
+          <>
+            <h3>L&apos;app est vraiment offerte ?</h3>
+            <p>
+              Oui, à vie, si tu prends le guide avant le Ramadan. Tu n&apos;as
+              pas d&apos;abonnement à payer. Le bouton pour l&apos;activer est
+              dans le mail, avec le PDF.
+            </p>
+            <h3>J&apos;ai déjà un compte Quranlab.</h3>
+            <p>
+              Connecte-toi, puis touche le bouton du mail, et ton compte passe
+              à vie.
+              Si tu avais un abonnement, il s&apos;arrête à la fin de la période
+              déjà payée.
+            </p>
+          </>
+        )}
+        <h3>Je peux être remboursé ?</h3>
+        <p>
+          Le PDF part tout de suite, donc il ne se rend pas. Si quelque chose ne
+          va pas, écris-moi et on regarde ensemble.
+        </p>
+        <h3>Je n&apos;ai pas reçu le PDF.</h3>
+        <p>
+          Regarde dans tes spams, sinon écris-moi à{" "}
+          <a href="mailto:contact@quranlab.app">contact@quranlab.app</a> et je te
+          le renvoie.
+        </p>
       </section>
-    </div>
+
+      <StickyBuy after="premier-bouton">{cta}</StickyBuy>
+    </main>
   );
 }

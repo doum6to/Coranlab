@@ -308,8 +308,10 @@ export async function POST(req: Request) {
           phone: session.customer_details?.phone || undefined,
           value: amountCents / 100,
           currency: (session.currency || "eur").toUpperCase(),
-          contentId: hasApp ? "course_plus_app" : "course_only",
-          contentName: hasApp
+          // The guide keeps one product id, with or without the app as a gift:
+          // the same as the browser event sent by /85motscoran/merci.
+          contentId: hasApp && session.metadata.offer !== "guide_85" ? "course_plus_app" : "course_only",
+          contentName: hasApp && session.metadata.offer !== "guide_85"
             ? "Le Pack + Application"
             : "Le Pack 85% des mots du Coran",
           contentCategory: "course",

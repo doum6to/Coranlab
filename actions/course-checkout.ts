@@ -2,6 +2,7 @@
 
 import { tiktokClickMeta } from "@/lib/analytics/tiktok-click";
 
+import { isAppGiftActive } from "@/lib/app-gift";
 import { stripe } from "@/lib/stripe";
 import { absoluteUrl } from "@/lib/utils";
 
@@ -9,7 +10,8 @@ import { absoluteUrl } from "@/lib/utils";
  * Creates a Stripe Checkout session for the /85motscoran landing page.
  *
  * Two variants:
- *   - withApp = false → mode: "payment", one-time 9.99€
+ *   - withApp = false → mode: "payment", one-time 9.99€. Comes with lifetime
+ *                       app access while the gift runs (lib/app-gift.ts)
  *   - withApp = true  → mode: "subscription", 14.97€/month recurring
  *                       + 9.99€ one-time added to the first invoice
  *
@@ -31,6 +33,7 @@ export async function createCourseCheckoutUrl(withApp: boolean) {
     );
 
     if (!withApp) {
+      const appGift = isAppGiftActive();
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         line_items: [
@@ -39,9 +42,10 @@ export async function createCourseCheckoutUrl(withApp: boolean) {
             price_data: {
               currency: "EUR",
               product_data: {
-                name: "Cours : 85% des mots du Coran",
-                description:
-                  "Documents PDF envoyés par email après paiement.",
+                name: "85 % des mots du Coran, le guide PDF",
+                description: appGift
+                  ? "Le PDF par mail, et l'app Quranlab offerte à vie."
+                  : "Le PDF, envoyé par mail après le paiement.",
               },
               unit_amount: 999,
             },
@@ -49,7 +53,16 @@ export async function createCourseCheckoutUrl(withApp: boolean) {
         ],
         metadata: { ...tiktokClickMeta(),
           productType: "course",
-          hasApp: "false",
+          // One-time payment + hasApp = lifetime access (lib/link-purchase.ts).
+          hasApp: appGift ? "true" : "false",
+          offer: "guide_85",
+          locale: "fr",
+        },
+        custom_text: {
+          submit: {
+            message:
+              "En payant, tu demandes à recevoir le PDF tout de suite et tu renonces à ton droit de rétractation de 14 jours.",
+          },
         },
         success_url: successUrl,
         cancel_url: cancelUrl,

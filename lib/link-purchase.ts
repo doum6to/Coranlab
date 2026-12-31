@@ -14,6 +14,9 @@ type Purchase = typeof coursePurchase.$inferSelect;
 export async function grantFromPurchase(userId: string, purchase: Purchase): Promise<void> {
   // Lifetime app purchase (one-time payment): hasApp but no subscription.
   if (!purchase.stripeSubscriptionId) {
+    const before = await db.query.userSubscription.findFirst({
+      where: eq(userSubscription.userId, userId),
+    });
     const LIFETIME_END = new Date("2099-12-31T23:59:59Z");
     await db
       .insert(userSubscription)
@@ -29,6 +32,7 @@ export async function grantFromPurchase(userId: string, purchase: Purchase): Pro
         target: userSubscription.userId,
         set: { stripeCurrentPeriodEnd: LIFETIME_END, isLifetime: true },
       });
+    if (before?.stripeSubscriptionId) await stopRenewal(before.stripeSubscriptionId);
   } else {
     // Recurring subscription purchase.
     const sub = await stripe.subscriptions.retrieve(purchase.stripeSubscriptionId);
@@ -46,6 +50,17 @@ export async function grantFromPurchase(userId: string, purchase: Purchase): Pro
   }
 
   await db.update(coursePurchase).set({ linkedUserId: userId }).where(eq(coursePurchase.id, purchase.id));
+}
+
+/** Someone who now has the app for life must not keep paying for a subscription. */
+async function stopRenewal(subscriptionId: string): Promise<void> {
+  try {
+    const sub = await stripe.subscriptions.retrieve(subscriptionId);
+    if (sub.cancel_at_period_end || ["canceled", "incomplete_expired"].includes(sub.status)) return;
+    await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: true });
+  } catch (e) {
+    console.error(`[linkPurchase] ${subscriptionId} still renews after a lifetime purchase, stop it by hand in Stripe:`, e);
+  }
 }
 
 /**
