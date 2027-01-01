@@ -86,7 +86,7 @@ export async function recordAddonEvent(session: Stripe.Checkout.Session, item: s
     const offer = session.metadata?.offer || "page";
     await db.insert(analyticsEvent).values({
       event: "addon_purchase",
-      path: offer === "commencer_upsell" ? "/commencer/merci" : offer === "boutique" ? "/boutique" : "/lire-larabe",
+      path: offer === "commencer_upsell" ? "/commencer/merci" : offer === "guide_85_upsell" ? "/85motscoran/merci" : offer === "boutique" ? "/boutique" : "/lire-larabe",
       locale: session.metadata?.locale || null,
       sessionId: session.id,
       meta: JSON.stringify({ item, offer, amount: (session.amount_total ?? 0) / 100, currency: session.currency || null }),

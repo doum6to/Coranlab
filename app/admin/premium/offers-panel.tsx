@@ -21,19 +21,25 @@ export async function OffersPanel() {
         WHERE (event LIKE 'upsell\\_view\\_%' OR event LIKE 'upsell\\_accept\\_%' OR event LIKE 'upsell\\_decline\\_%') AND created_at > now() - interval '30 days'
         GROUP BY 1`),
       db.execute(sql`
-        SELECT meta::json->>'item' AS item, (meta::json->>'offer') = 'commencer_upsell' AS after, COUNT(*)::int AS n, SUM((meta::json->>'amount')::numeric) AS total
+        SELECT meta::json->>'item' AS item, CASE meta::json->>'offer' WHEN 'commencer_upsell' THEN 'commencer' WHEN 'guide_85_upsell' THEN 'guide' ELSE 'shop' END AS source, COUNT(*)::int AS n, SUM((meta::json->>'amount')::numeric) AS total
         FROM analytics_event WHERE event = 'addon_purchase' AND created_at > now() - interval '30 days'
         GROUP BY 1, 2`),
     ]);
     const list = (r: unknown) => ((r as { rows?: Record<string, unknown>[] }).rows ?? []);
     const seen = new Map(list(ui).map((r) => [String(r.event), num(r.n)]));
-    const sold = (id: string, after: boolean) => list(sales).find((r) => r.item === id && r.after === after);
+    const sold = (id: string, source: "commencer" | "guide" | "shop") => list(sales).find((r) => r.item === id && r.source === source);
     const products = [{ id: "arabic_course", name: "Cours « Lire l'arabe »" }, ...books.filter((b) => !b.includedWithPremium).map((b) => ({ id: `book_${b.slug}`, name: b.title }))];
     rows = products.map(({ id, name }) => ({
       id, name,
       view: seen.get(`upsell_view_${id}`) ?? 0, accept: seen.get(`upsell_accept_${id}`) ?? 0, decline: seen.get(`upsell_decline_${id}`) ?? 0,
-      sold: num(sold(id, true)?.n), euros: num(sold(id, true)?.total), shopSold: num(sold(id, false)?.n), shopEuros: num(sold(id, false)?.total),
+      sold: num(sold(id, "commencer")?.n), euros: num(sold(id, "commencer")?.total), shopSold: num(sold(id, "shop")?.n), shopEuros: num(sold(id, "shop")?.total),
     }));
+    // The du'as book offered after the 85% guide, at its own price (lib/guide-upsell.ts).
+    rows.push({
+      id: "guide_dous", name: "Livre des du'as, après le guide 85 %",
+      view: seen.get("upsell_view_guide_dous") ?? 0, accept: seen.get("upsell_accept_guide_dous") ?? 0, decline: seen.get("upsell_decline_guide_dous") ?? 0,
+      sold: num(sold("book_dous", "guide")?.n), euros: num(sold("book_dous", "guide")?.total), shopSold: 0, shopEuros: 0,
+    });
   } catch (e) {
     console.error("[admin] offers panel failed:", e);
     failed = true;
@@ -43,7 +49,7 @@ export async function OffersPanel() {
   return (
     <section>
       <h2 className="text-lg font-bold text-neutral-900">Offres après l&apos;achat</h2>
-      <p className="mt-1 text-sm text-neutral-600">Le cours et les livres proposés juste après l&apos;accès à vie (site français). 30 derniers jours, comptés depuis le 31 décembre 2026.</p>
+      <p className="mt-1 text-sm text-neutral-600">Le cours et les livres proposés juste après l&apos;accès à vie ou le guide 85 % (site français). 30 derniers jours, comptés depuis le 31 décembre 2026.</p>
       {failed ? <p className="mt-3 text-sm text-red-600">Chiffres indisponibles pour le moment.</p> : (
         <>
           <p className="mt-3 text-sm text-neutral-900"><b>{euros(sum("euros"))}</b> en plus après l&apos;achat ({sum("sold")} vente{sum("sold") > 1 ? "s" : ""}). Ailleurs sur le site : {euros(sum("shopEuros"))} ({sum("shopSold")} vente{sum("shopSold") > 1 ? "s" : ""}).</p>

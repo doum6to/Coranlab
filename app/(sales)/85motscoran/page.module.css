@@ -76,6 +76,25 @@
 .thanks h1{font-size:44px;line-height:1;font-weight:800;letter-spacing:-.055em;color:var(--noir);padding:26px 0 14px}
 .thanks .in{padding-bottom:26px}
 .page.thanks p{color:var(--noir);font-size:17px;line-height:1.45}
+.upsell{flex:1;background:var(--bleu);padding-top:30px}
+.page .upsell h2{font-size:26px;line-height:1.12;font-weight:800;letter-spacing:-.045em;color:var(--noir)}
+.book{display:grid;grid-template-columns:118px 1fr;gap:18px;align-items:center;margin:20px 0}
+.book img{width:118px;height:auto}
+.page .book p{margin:0;font-size:16px;line-height:1.4}
+.book .price{margin:14px 0 4px;color:var(--noir)}
+.page .book .shop{font-size:14px}
+.dua{margin:0 0 20px;padding:16px 20px 18px;background:var(--blanc);color:var(--noir);text-align:center}
+.dua figcaption{font-size:13px;line-height:1.4;color:var(--doux)}
+.duaAr{font:500 34px/1.8 var(--font-arabic),serif;letter-spacing:0}
+.duaPh{font-size:15px;line-height:1.4;font-style:italic;letter-spacing:0;color:var(--doux)}
+.duaFr{margin-top:6px;font-weight:700;font-size:17px;line-height:1.35}
+.duaWhen{margin-top:6px;text-wrap:balance;font-size:14px;line-height:1.4}
+.no{display:block;width:100%;min-height:48px;margin-top:10px;border:0;background:none;color:var(--noir);font:inherit;font-weight:600;font-size:15px;letter-spacing:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.page .upsell .small{text-wrap:balance;margin:2px 0 0;font-size:13px;text-align:center}
+.added{background:var(--vert);padding-top:24px;margin-bottom:36px}
+.page .added h2,.page .added p{color:var(--noir)}
+.page .added h2{font-size:24px;margin-bottom:8px;font-weight:800}
+.page .added p{margin:0}
 
 @media(max-width:350px){.ar{font-size:19px}.fr{font-size:11px}.koji{width:104px;height:104px}.hero h1{font-size:35px}}
 @media(prefers-reduced-motion:reduce){.eye,.pupil{animation:none}.page *{transition:none}}
